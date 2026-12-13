@@ -62,9 +62,10 @@ import CnLaw.Kernel.TimePeriod
    - 时间点以通用内核 `CnLaw.Kernel.TimePeriod` 的 `Ymd`（精确公历）、
      `computePeriodEnd`（含工作日与日历月、末日顺延策略）与 `TimeOutcome`
      （未录入节假日、日程冲突、日期非法时 fail-closed）表示，不引入浮点数。
-4. **顺序异常**：决策早于技术审查完成、答复早于征询等逆序日期一律返回
-   `.unknown .chronologyViolation`（异常/不可判定），不再像旧版那样把逆序日期判为
-   「及时」。及时性只在 `[起算日, 截止日]` 内按日期比较，单调性定理也只在同一
+4. **顺序异常**：决策早于技术审查完成、答复早于征询等逆序日期（在日期合法且截止日
+   已确定时）一律返回 `.unknown .chronologyViolation`（异常/不可判定），不再像旧版
+   那样把逆序日期判为「及时」；若日期本身非法，则先返回 `.unknown .invalidDate`。
+   及时性只在 `[起算日, 截止日]` 内按日期比较，单调性定理也只在同一
    `[起算日, 截止日]` 起点内成立。
 
 建模边界：规章适用范围（第 2 条）内的设施类别、是否「尚未建造完成 / 需要延期」、
@@ -233,7 +234,10 @@ theorem art26_advance_strictly_before_expiry (applicationDay expiryDay : Int)
 /-- 第 32 条第 1 款法文期限：技术审查完成之日起「二十日」内作出决定。
 日期采用通用内核 `Ymd`；起算日不计入（`excludeStartDay`，与民法典第 201 条第 1 款
 的期间起算规则一致），节假日不顺延（`noRollover`；本款法文未设顺延规则，是否顺延
-待法学复核）。 -/
+待法学复核）。
+**分支前提**：本款期限只适用于「满足核安全要求 → 作出准予许可决定」分支（法第 32 条
+第 1 款原文）；不满足核安全要求的分支，部令第 23 条第 1 款为书面通知申请单位并说明
+理由、未设此期限，本模型不为该分支计算截止日。 -/
 def statuteDecisionDeadline (reviewDoneDay : Ymd) : TimeOutcome Ymd :=
   computePeriodEnd reviewDoneDay (.days 20) .excludeStartDay .noRollover
     (fun _ => DayClass.unknown)
@@ -241,13 +245,18 @@ def statuteDecisionDeadline (reviewDoneDay : Ymd) : TimeOutcome Ymd :=
 /-- 第 32 条第 1 款在规章第 23 条中的具体化：技术审查完成之日起「二十个工作日」内
 作出决定。工作日由经核定的法定节假日/调休安排 `DaySchedule` 决定；未录入日期
 （`.unknown`）或日程冲突（`.conflict`）时 `computePeriodEnd` 返回 `.unknown`，
-本模型不猜测截止日。 -/
+本模型不猜测截止日。
+**分支前提**：同部令第 23 条第 1 款，本期限只适用于「满足核安全要求 → 作出准予许可
+决定」分支；不满足分支为书面通知申请单位并说明理由、未设期限。 -/
 def regulationDecisionDeadline (schedule : DaySchedule) (reviewDoneDay : Ymd) : TimeOutcome Ymd :=
   computePeriodEnd reviewDoneDay (.workingDays 20) .excludeStartDay .rolloverToNextWorkday schedule
 
 /-- 第 32 条第 2 款法文期限：被征询意见的单位应当在「三个月」内给予答复。以日历月
 精确截止（`excludeStartDay`，末日为对应日；月末日按 `addMonthsClamped?` 规则处理），
-不采用 90 日近似。 -/
+不采用 90 日近似。
+**范围前提**：仅及法第 32 条第 2 款「审批核设施建造、运行许可申请」的征询；部令
+第 23 条第 2、3 款关于转让、变更营运单位、迁移的征询未重申三个月期限，本模型不为
+这些情形计算答复截止。 -/
 def replyDeadline (consultationDay : Ymd) : TimeOutcome Ymd :=
   computePeriodEnd consultationDay (.months 3) .excludeStartDay .noRollover
     (fun _ => DayClass.unknown)
@@ -475,8 +484,8 @@ theorem withinDeadline_invalid_date :
   decide
 
 /-- 法文二十日口径的包装层逆序日期定理：决策日早于技术审查完成日时，及时性判定为
-`.unknown .chronologyViolation`（头注「逆序日期一律判为异常」的定理背书；要求决策日为
-合法日期）。 -/
+`.unknown .chronologyViolation`（头注「逆序日期（日期合法且截止日已确定时）判为异常」
+的定理背书；要求决策日为合法日期）。 -/
 theorem statuteDecisionTimeliness_reversed (reviewDoneDay deadlineDay decisionDay : Ymd)
     (hrd : reviewDoneDay.valid = true)
     (h : statuteDecisionDeadline reviewDoneDay = .determined deadlineDay)
