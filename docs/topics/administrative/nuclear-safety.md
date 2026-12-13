@@ -18,7 +18,7 @@
 
 - **第 26 条延期程序分两层**：法条文义层为「有效期届满 ∧ 需要延期建造 ∧ 非例外 → 报请审查批准」；规章第 28 条程序层要求「届满尚未建造完成的，应当在届满三十日前办理延期手续」，且属于四项情形之一并经评估不存在安全风险的，免延期审批但**仍应提交安全风险评估报告备案**。因此未届满时法文审批条件虽不成立，规章程序层的提前申请义务与备案义务仍可成立（[`art26_regulation_application_not_requires_expiry`](../../../CnLaw/Semantics/Administrative/NuclearSafety/NuclearSafetyTimeline.lean)）。
 - **第 32 条期限不折算**：法文「二十日」与规章第 23 条「二十个工作日」分别建模，工作日以经核定的法定节假日/调休安排为外部输入，资料不足或日程冲突时 fail-closed；答复期限以日历月精确截止（末日含本日），不使用 90 日近似。
-- **顺序异常显性化**：决策早于技术审查完成、答复早于征询等逆序日期（日期合法且截止日已确定时）一律返回 `.unknown .chronologyViolation`，不再判为「及时」；单调性只在 `[起算日, 截止日]` 起点内成立。
+- **顺序异常与错误优先级显性化**：三个包装层统一按「非法日期 > 逆序 > 期限未定」返回——非法日期返回 `.unknown .invalidDate`，逆序（不依赖已知截止日）返回 `.unknown .chronologyViolation`，工作日历缺证或冲突不再掩盖这两类输入（`regulationDecisionTimeliness_priority_concrete` 回归见证）；单调性只在 `[起算日, 截止日]` 起点内成立。
 
 **待复核**：两套期限口径（日历日/工作日）的法源选择与节假日顺延规则须由法学复核确认；本专题只并列建模，不主张立法缺陷。[`NuclearSafetyTimeline.lean`](../../../CnLaw/Semantics/Administrative/NuclearSafety/NuclearSafetyTimeline.lean)
 

@@ -1,5 +1,7 @@
 import Init
 
+import CnLaw.Kernel.LegalModel.Attributes
+import CnLaw.Semantics.Administrative.NuclearSafety.NuclearSafetyCore
 /-!
 # CnLaw.Semantics.NuclearSafetyPenalties — 《中华人民共和国核安全法》第 77–89 条罚款数额（分）
 
@@ -57,8 +59,11 @@ fines）；本章全部罚款均为固定金额区间（元→分，1 元 = 100 
 
 namespace CnLaw.Semantics.NuclearSafetyPenalties
 
+open CnLaw.LawSource CnLaw.Interpretation CnLaw.LegalModel
+
 /-- 第 77–89 条单位罚款法定区间（分）：`some (下限, 上限)`；第 77–89 条之外（含
 第 75 条处分、第 76 条治安管理处罚）为 `none`。换算：X 万元 = X × 1000000 分。 -/
+@[legal_model]
 def fineRangeFen (article : Nat) : Option (Nat × Nat) :=
   match article with
   | 77 => some (20000000, 100000000)
@@ -78,11 +83,13 @@ def fineRangeFen (article : Nat) : Option (Nat × Nat) :=
 
 /-- 第 86 条分档区间（分）：`severe` 为外部认定的「情节严重」事实参数；
 非严重档与 `fineRangeFen 86` 一致（标准档 10 万–50 万元），严重档 50 万–200 万元。 -/
+@[legal_model]
 def art86FineRangeFen (severe : Bool) : Nat × Nat :=
   if severe then (50000000, 200000000) else (10000000, 50000000)
 
 /-- 直接负责的主管人员和其他直接责任人员个人罚款区间（分）：
 仅第 79、82、83、84、87 条设有双轨个人罚款，其余第 77–89 条为 `none`。 -/
+@[legal_model]
 def responsiblePersonRangeFen (article : Nat) : Option (Nat × Nat) :=
   match article with
   | 79 => some (5000000, 20000000)
@@ -243,10 +250,80 @@ theorem responsible_track_requires_unit_track (a lo hi : Nat)
 
 /-- Main.lean 演示输出入口（可执行演示入口，可由 Main 接入调用；本专题 PR 不修改 Main.lean）：第 77–89 条标准档/高档区间、
 第 86 条双档端点、双轨个人区间与端点相接算例。 -/
+@[legal_auxiliary "可执行演示输出，不承载法律判断"]
 def demoOutput : IO Unit := do
   IO.println ""
   IO.println "《核安全法》第77-89条罚款区间(分): 标准档78/81/84/85/87/88/89=(10000000,50000000); 77=(20000000,100000000); 79=(100000000,500000000); 80=(50000000,200000000); 82=(20000000,100000000); 83=(50000000,100000000); 86非严重/严重=(10000000,50000000)/(50000000,200000000)"
   IO.println s!"    - 第86条端点相接: 非严重上限={(art86FineRangeFen false).2} 严重下限={(art86FineRangeFen true).1}; 第82条个人上限/单位下限={(responsiblePersonRangeFen 82).map Prod.snd}/{(fineRangeFen 82).map Prod.fst}; 第84条个人上限/单位下限={(responsiblePersonRangeFen 84).map Prod.snd}/{(fineRangeFen 84).map Prod.fst}"
   IO.println s!"    - 责任人员个人区间(分): 79={responsiblePersonRangeFen 79} 82={responsiblePersonRangeFen 82} 83={responsiblePersonRangeFen 83} 84={responsiblePersonRangeFen 84} 87={responsiblePersonRangeFen 87}; 章界76/90={fineRangeFen 76}/{fineRangeFen 90}"
+
+
+/-! ## 法源与解释绑定
+
+罚款区间逐字原文：第 77–85、87、88 条取自仓内骨架 `Part002.lean` 条首；第 86、89 条条首
+骨架仅有片段（i_161、i_164），完整条首另按全国人大法律法规数据库官本核对（见模块头注）。
+第 77 条条首复用 Core 的 `art77p1`，金额一律以分为单位。 -/
+
+@[legal_source] def art77p1 := CnLaw.Semantics.NuclearSafetyCore.art77p1
+@[legal_source] def art78p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨78, 0⟩, "1"⟩, "违反本法规定，在规划限制区内建设可能威胁核设施安全的易燃、易爆、腐蚀性物品的生产、贮存设施或者人口密集场所的，由国务院核安全监督管理部门责令限期拆除，恢复原状，处十万元以上五十万元以下的罚款。"⟩
+@[legal_source] def art80p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨80, 0⟩, "1"⟩, "违反本法规定，核设施营运单位有下列情形之一的，由国务院核安全监督管理部门责令改正，给予警告；情节严重的，处五十万元以上二百万元以下的罚款；造成环境污染的，责令限期采取治理措施消除污染，逾期不采取措施的，指定有能力的单位代为履行，所需费用由污染者承担："⟩
+@[legal_source] def art81p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨81, 0⟩, "1"⟩, "违反本法规定，核设施营运单位未对核设施周围环境中所含的放射性核素的种类、浓度或者核设施流出物中的放射性核素总量实施监测，或者未按照规定报告监测结果的，由国务院环境保护主管部门或者所在地省、自治区、直辖市人民政府环境保护主管部门责令改正，处十万元以上五十万元以下的罚款。"⟩
+@[legal_source] def art82p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨82, 0⟩, "1"⟩, "违反本法规定，受委托的技术支持单位出具虚假技术评价结论的，由国务院核安全监督管理部门处二十万元以上一百万元以下的罚款；有违法所得的，没收违法所得；对直接负责的主管人员和其他直接责任人员处十万元以上二十万元以下的罚款。"⟩
+@[legal_source] def art83p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨83, 0⟩, "1"⟩, "违反本法规定，有下列情形之一的，由国务院核安全监督管理部门责令改正，处五十万元以上一百万元以下的罚款；有违法所得的，没收违法所得；对直接负责的主管人员和其他直接责任人员处二万元以上十万元以下的罚款："⟩
+@[legal_source] def art84p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨84, 0⟩, "1"⟩, "违反本法规定，核设施营运单位或者核安全设备制造、安装、无损检验单位聘用未取得相应资格证书的人员从事与核设施安全专业技术有关的工作的，由国务院核安全监督管理部门责令改正，处十万元以上五十万元以下的罚款；拒不改正的，暂扣或者吊销许可证，对直接负责的主管人员和其他直接责任人员处二万元以上十万元以下的罚款。"⟩
+@[legal_source] def art86p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨86, 0⟩, "1"⟩, "违反本法规定，有下列情形之一的，由国务院核安全监督管理部门责令改正，处十万元以上五十万元以下的罚款；情节严重的，处五十万元以上二百万元以下的罚款；造成环境污染的，责令限期采取治理措施消除污染，逾期不采取措施的，指定有能力的单位代为履行，所需费用由污染者承担："⟩
+@[legal_source] def art87p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨87, 0⟩, "1"⟩, "违反本法规定，核设施营运单位有下列情形之一的，由国务院核安全监督管理部门责令改正，处十万元以上五十万元以下的罚款；对直接负责的主管人员和其他直接责任人员，处二万元以上五万元以下的罚款："⟩
+@[legal_source] def art88p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨88, 0⟩, "1"⟩, "违反本法规定，核设施营运单位未按照规定公开相关信息的，由国务院核安全监督管理部门责令改正；拒不改正的，处十万元以上五十万元以下的罚款。"⟩
+@[legal_source] def art89p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨89, 0⟩, "1"⟩, "违反本法规定，对国务院核安全监督管理部门或者其他有关部门依法进行的监督检查，从事核安全活动的单位拒绝、阻挠的，由国务院核安全监督管理部门或者其他有关部门责令改正，可以处十万元以上五十万元以下的罚款；拒不改正的，暂扣或者吊销其许可证；构成违反治安管理行为的，由公安机关依法给予治安管理处罚。"⟩
+
+@[legal_model] def modelFineRanges : LegalModel (Nat → Option (Nat × Nat)) := LegalModel.mk
+  { source := art77p1
+    methods := [.literal, .systematic]
+    supporting := [⟨art78p1, .relatedProvision, "第78条固定区间"⟩,
+                   ⟨CnLaw.Semantics.NuclearSafetyCore.art79p1, .relatedProvision, "第79条单位与责任人员双轨区间"⟩,
+                   ⟨art80p1, .relatedProvision, "第80条情节严重档"⟩,
+                   ⟨art81p1, .relatedProvision, "第81条固定区间"⟩,
+                   ⟨art82p1, .relatedProvision, "第82条双轨区间"⟩,
+                   ⟨art83p1, .relatedProvision, "第83条双轨区间"⟩,
+                   ⟨art84p1, .relatedProvision, "第84条双轨区间"⟩,
+                   ⟨CnLaw.Semantics.NuclearSafetyCore.art85p1, .relatedProvision, "第85条固定区间"⟩,
+                   ⟨art86p1, .relatedProvision, "第86条非严重档"⟩,
+                   ⟨art87p1, .relatedProvision, "第87条双轨区间"⟩,
+                   ⟨art88p1, .relatedProvision, "第88条拒不改正档"⟩,
+                   ⟨art89p1, .relatedProvision, "第89条可以处罚款档"⟩]
+    conclusion := "第77–89条单位罚款均为固定金额区间（分），无营业额、违法所得或货值倍数计罚；区间只记法定上下限，不选择具体数额。"
+    scopeNote := "主法源锚点为第77条，第78–89条以 supporting 逐条提供；下游若按 provision 归属整表会只落到第77条，故本模型只用于区间数值核验。触发条件、裁量、并处没收与责任人员处分不在本模型内。"
+    assumptions := ["一万元折一百万分，一万元=1,000,000分。"]
+    externalFacts := ["个案罚款数额与情节严重、拒不改正等触发事实。"] } fineRangeFen
+
+@[legal_model] def modelArt86 : LegalModel (Bool → Nat × Nat) := LegalModel.mk
+  { source := art86p1
+    methods := [.literal]
+    conclusion := "第86条按「情节严重」分成非严重档十万元至五十万元与严重档五十万元至二百万元两档，两档共享五十万元端点。"
+    scopeNote := "仅第86条罚款区间分档；情节严重为外部认定，造成环境污染的治理措施不在本模型内。"
+    assumptions := ["两档区间均含端点。"]
+    externalFacts := ["是否情节严重。"] } art86FineRangeFen
+
+@[legal_model] def modelResponsiblePersons : LegalModel (Nat → Option (Nat × Nat)) := LegalModel.mk
+  { source := CnLaw.Semantics.NuclearSafetyCore.art79p1
+    methods := [.literal, .systematic]
+    supporting := [⟨art82p1, .relatedProvision, "第82条责任人员区间"⟩,
+                   ⟨art83p1, .relatedProvision, "第83条责任人员区间"⟩,
+                   ⟨art84p1, .relatedProvision, "第84条责任人员区间"⟩,
+                   ⟨art87p1, .relatedProvision, "第87条责任人员区间"⟩]
+    conclusion := "直接负责的主管人员和其他直接责任人员的罚款区间仅见第79、82、83、84、87条，且个人上限均不高于同条单位下限。"
+    scopeNote := "主法源锚点为第79条，第82、83、84、87条以 supporting 提供；只核验责任人员罚款区间，人员适格、过错与并处规则不在本模型内。"
+    assumptions := ["只固定法定上下限。"]
+    externalFacts := ["责任人员身份与个案数额。"] } responsiblePersonRangeFen
 
 end CnLaw.Semantics.NuclearSafetyPenalties

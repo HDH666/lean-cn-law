@@ -1,5 +1,7 @@
 import Init
 
+import CnLaw.Kernel.LegalModel.Attributes
+import CnLaw.Semantics.Administrative.NuclearSafety.NuclearSafetyCore
 /-!
 # CnLaw.Semantics.NuclearSafetyLiabilityReferrals — 《中华人民共和国核安全法》责任转致与赔偿分配（第 75、76、90、91、92 条）
 
@@ -31,6 +33,8 @@ CnLaw/Semantics/Administrative/NuclearSafety/NuclearSafetyCore.lean 与 NuclearS
 
 namespace CnLaw.Semantics.NuclearSafetyLiabilityReferrals
 
+open CnLaw.LawSource CnLaw.Interpretation CnLaw.LegalModel
+
 /-! ## 第 75 条 — 转致处分（程序性指引，无量化） -/
 
 /-- 第 75 条逐字文本（骨架 i_150，标题行）：
@@ -45,12 +49,14 @@ namespace CnLaw.Semantics.NuclearSafetyLiabilityReferrals
 窄口径单项触发谓词（`art75Item3Triggered`／`art77Item5Triggered`，并集
 `art75Art77ListedItemTriggered`）并存：这些触发谓词不蕴含人员适格，
 本标题结构也不断言任一单项情形，二者互不取代、互不蕴含。 -/
+@[legal_auxiliary "外部事实输入记录：列举情形与责任人员适格的事实认定"]
 structure Art75Facts where
   hasEnumeratedCircumstance : Bool
   isDirectlyResponsiblePerson : Bool
   deriving Repr, DecidableEq
 
 /-- 第 75 条处分对象成立：有列举情形之一且人员适格（仅标题结构，不枚举六项）。 -/
+@[legal_model]
 def disciplinarySanctionApplies (f : Art75Facts) : Bool :=
   f.hasEnumeratedCircumstance && f.isDirectlyResponsiblePerson
 
@@ -77,6 +83,7 @@ theorem art75_boundary_concrete :
 （`constitutesSecurityViolation` 为外部认定）。引文首「违反本法规定」为本条全部
 要件的共同前提，折叠入触发字段的外部认定而不另设字段重复计入（与第 91 条显式
 `violatesThisLaw` 字段的写法差异仅在明示程度，不在要件范围）。 -/
+@[legal_auxiliary "外部事实输入记录：危害/虚假信息触发与治安违法构成的事实认定"]
 structure Art76Facts where
   harmNuclearSafety : Bool
   fabricatesFalseInfo : Bool
@@ -84,6 +91,7 @@ structure Art76Facts where
   deriving Repr, DecidableEq
 
 /-- 第 76 条治安管理处罚成立：触发成立且构成违反治安管理行为。 -/
+@[legal_model]
 def publicSecurityPunishmentApplies (f : Art76Facts) : Bool :=
   (f.harmNuclearSafety || f.fabricatesFalseInfo) && f.constitutesSecurityViolation
 
@@ -136,6 +144,7 @@ theorem art76_boundary_concrete :
 责任制度承担赔偿责任，但能够证明损害是因战争、武装冲突、暴乱等情形造成的除外。」
 「等」字使除外情形列举非封闭：`warExceptionProven` 为涵盖「等」的外部认定 Bool，
 是否属战争、武装冲突、暴乱等情形并能证明，由外部认定，本模块不封闭枚举。 -/
+@[legal_auxiliary "外部事实输入记录：核事故因果、损害类型与战争等除外的事实认定"]
 structure Art90Para1Facts where
   causedByNuclearAccident : Bool
   personalInjury : Bool
@@ -145,6 +154,7 @@ structure Art90Para1Facts where
   deriving Repr, DecidableEq
 
 /-- 营运单位赔偿责任：核事故因果 ∧ 损害类型之一 ∧ 除外未成立。 -/
+@[legal_model]
 def operatorCompensationLiable (f : Art90Para1Facts) : Bool :=
   f.causedByNuclearAccident &&
     (f.personalInjury || f.propertyLoss || f.environmentalDamage) &&
@@ -197,6 +207,7 @@ theorem art90para1_boundary_concrete :
 
 /-- 核损害赔偿责任主体的角色（第 90 条第 1、2 款）：营运单位、为其提供设备、工程以及服务
 等的单位（供应商）、其他主体。角色归属为外部认定事实。 -/
+@[legal_model, legal_non_action]
 inductive DamageLiabilityRole where
   | operator
   | supplier
@@ -205,6 +216,7 @@ inductive DamageLiabilityRole where
 
 /-- 第 90 条第 1、2 款的共同事实参数：责任主体角色、核事故因果、损害类型之一（人身伤亡、
 财产损失或者环境损害）、除外情形是否成立。 -/
+@[legal_auxiliary "外部事实输入记录：主体角色、因果、损害与除外的事实认定"]
 structure DamageLiabilityFacts where
   role : DamageLiabilityRole
   causedByNuclearAccident : Bool
@@ -213,6 +225,7 @@ structure DamageLiabilityFacts where
   deriving Repr, DecidableEq
 
 /-- 第 90 条第 1 款营运单位责任要件（损害类型已折叠为单一 `damageType` 字段）。 -/
+@[legal_model]
 def operatorLiable (f : DamageLiabilityFacts) : Bool :=
   f.causedByNuclearAccident && f.damageType && !f.warExceptionProven
 
@@ -222,6 +235,7 @@ def operatorLiable (f : DamageLiabilityFacts) : Bool :=
 - `exempt`：供应商角色，第 2 款明文「不承担核损害赔偿责任」；
 - `notAddressed`：其他主体，第 90 条未直接表态。本模块不替立法者作「不承担」结论，
   channeling（营运单位集中责任）读法与一般侵权法读法并列留待法学复核。 -/
+@[legal_auxiliary "结果分级枚举：承载/本条下不承担/明文免责/条文未表态；取值由第90条的来源绑定模型给出，枚举本身不含独立判断"]
 inductive DamageLiabilityOutcome where
   | liable
   | notLiable
@@ -231,6 +245,7 @@ inductive DamageLiabilityOutcome where
 
 /-- 第 90 条第 1、2 款的主体分支映射：其他主体返回 `notAddressed`（范围外另列），
 不再与供应商的明文免责混为同一个 `false`；角色归属一律由外部认定。 -/
+@[legal_model]
 def nuclearDamageLiabilityOutcome (f : DamageLiabilityFacts) : DamageLiabilityOutcome :=
   match f.role with
   | .operator => if operatorLiable f then .liable else .notLiable
@@ -238,6 +253,7 @@ def nuclearDamageLiabilityOutcome (f : DamageLiabilityFacts) : DamageLiabilityOu
   | .other => .notAddressed
 
 /-- 营运单位追偿可得：有约定 ∧ 已在承担赔偿责任后。 -/
+@[legal_model]
 def operatorRecourseAvailable (hasRecourseAgreement operatorPaidCompensation : Bool) : Bool :=
   hasRecourseAgreement && operatorPaidCompensation
 
@@ -328,12 +344,14 @@ theorem art90para2_boundary_concrete :
 /-- 第 91 条逐字文本（骨架 i_168）：
 「违反本法规定，构成犯罪的，依法追究刑事责任。」
 本法未在该条对犯罪构成要件化：`constitutesCrime`（构成犯罪）为外部认定，由刑法认定。 -/
+@[legal_auxiliary "外部事实输入记录：违反本法与构成犯罪的事实认定"]
 structure Art91Facts where
   violatesThisLaw : Bool
   constitutesCrime : Bool
   deriving Repr, DecidableEq
 
 /-- 刑事责任转致成立：违反本法且构成犯罪。 -/
+@[legal_model]
 def criminalLiabilityReferral (f : Art91Facts) : Bool :=
   f.violatesThisLaw && f.constitutesCrime
 
@@ -363,6 +381,7 @@ theorem art91_boundary_concrete :
 「军工、军事核安全，由国务院、中央军事委员会依照本法规定的原则另行规定。」
 本条为适用范围衔接条款，非责任条款：事项属军工、军事核安全（`isMilitaryNuclearSafety`
 为外部认定）即依照本法原则另行规定。 -/
+@[legal_auxiliary "外部事实输入记录：军工、军事核安全归属的事实认定"]
 structure Art92Facts where
   isMilitaryNuclearSafety : Bool
   deriving Repr, DecidableEq
@@ -370,6 +389,7 @@ structure Art92Facts where
 /-- 军工、军事核安全事项依照本法原则另行规定。本谓词只是事项归属的记号投影
 （条文本身为适用范围衔接、不含量化结构），故不另立与其定义同义的 iff 定理，
 只保留一个决定算例钉定成员资格。 -/
+@[legal_model]
 def militaryNuclearSafetySeparatelyRegulated (f : Art92Facts) : Bool :=
   f.isMilitaryNuclearSafety
 
@@ -382,6 +402,7 @@ theorem art92_boundary_concrete :
 /-- Main.lean 演示输出入口（可执行演示入口，可由 Main 接入调用；本专题 PR 不修改 Main.lean）：第 75 条处分结构、
 第 76 条治安转致四象限、第 90 条第 1–2 款责任分配与追偿、第 91 条刑事转致、
 第 92 条范围衔接算例。 -/
+@[legal_auxiliary "可执行演示输出，不承载法律判断"]
 def demoOutput : IO Unit := do
   IO.println ""
   IO.println "《核安全法》第75/76/90/91/92条责任转致与赔偿分配"
@@ -390,5 +411,115 @@ def demoOutput : IO Unit := do
   IO.println s!"    - 第90条第1款 人身伤亡成立/仅财产成立/除外成立/无因果/无损害类型={operatorCompensationLiable ⟨true, true, false, false, false⟩}/{operatorCompensationLiable ⟨true, false, true, false, false⟩}/{operatorCompensationLiable ⟨true, true, true, true, true⟩}/{operatorCompensationLiable ⟨false, true, true, true, false⟩}/{operatorCompensationLiable ⟨true, false, false, false, false⟩}"
   IO.println s!"    - 第90条第2款 供应商角色(其余要件全备)是否明文免责={decide (nuclearDamageLiabilityOutcome ⟨DamageLiabilityRole.supplier, true, true, false⟩ = DamageLiabilityOutcome.exempt)}; 营运单位角色同事实是否承担={decide (nuclearDamageLiabilityOutcome ⟨DamageLiabilityRole.operator, true, true, false⟩ = DamageLiabilityOutcome.liable)}; 其他主体同事实是否未表态={decide (nuclearDamageLiabilityOutcome ⟨DamageLiabilityRole.other, true, true, false⟩ = DamageLiabilityOutcome.notAddressed)}; 追偿 有约定未赔偿/无约定已赔偿/有约定已赔偿={operatorRecourseAvailable true false}/{operatorRecourseAvailable false true}/{operatorRecourseAvailable true true}; 第90条第3款财务保证=constructiveLeave仅作义务存在标注"
   IO.println s!"    - 第91条 违反且构成犯罪/违反不构成犯罪={criminalLiabilityReferral ⟨true, true⟩}/{criminalLiabilityReferral ⟨true, false⟩}; 第92条 军工军事核安全另行规定(是/否)={militaryNuclearSafetySeparatelyRegulated ⟨true⟩}/{militaryNuclearSafetySeparatelyRegulated ⟨false⟩}"
+
+
+/-! ## 法源与解释绑定
+
+第 75、76、90、91、92 条逐字原文取自仓内骨架 `CnLawNational/N/Administrative/S066/Part002.lean`
+（i_150、i_151、i_165–i_169）。 -/
+
+@[legal_source] def art75p1 := CnLaw.Semantics.NuclearSafetyCore.art75p1
+@[legal_source] def art76p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨76, 0⟩, "1"⟩, "违反本法规定，危害核设施、核材料安全，或者编造、散布核安全虚假信息，构成违反治安管理行为的，由公安机关依法给予治安管理处罚。"⟩
+@[legal_source] def art90p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨90, 0⟩, "1"⟩, "因核事故造成他人人身伤亡、财产损失或者环境损害的，核设施营运单位应当按照国家核损害责任制度承担赔偿责任，但能够证明损害是因战争、武装冲突、暴乱等情形造成的除外。"⟩
+@[legal_source] def art90p2 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨90, 0⟩, "2"⟩, "为核设施营运单位提供设备、工程以及服务等的单位不承担核损害赔偿责任。核设施营运单位与其有约定的，在承担赔偿责任后，可以按照约定追偿。"⟩
+@[legal_source] def art90p3 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨90, 0⟩, "3"⟩, "核设施营运单位应当通过投保责任保险、参加互助机制等方式，作出适当的财务保证安排，确保能够及时、有效履行核损害赔偿责任。"⟩
+@[legal_source] def art91p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨91, 0⟩, "1"⟩, "违反本法规定，构成犯罪的，依法追究刑事责任。"⟩
+@[legal_source] def art92p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨92, 0⟩, "1"⟩, "军工、军事核安全，由国务院、中央军事委员会依照本法规定的原则另行规定。"⟩
+
+@[legal_model] def modelArt75 : LegalModel (Art75Facts → Bool) := LegalModel.mk
+  { source := CnLaw.Semantics.NuclearSafetyCore.art75p1
+    methods := [.literal]
+    conclusion := "第75条处分对象成立为「有列举情形之一」与「属直接负责的主管人员和其他直接责任人员」的合取；六项情形原文未入骨架，本模型不枚举。"
+    scopeNote := "只刻画条首结构；不枚举六项，也不判断处分种类与幅度。"
+    assumptions := ["列举情形与人员适格由外部认定。"]
+    externalFacts := ["是否属列举情形、人员是否适格。"] } disciplinarySanctionApplies
+
+@[legal_model] def modelArt76 : LegalModel (Art76Facts → Bool) := LegalModel.mk
+  { source := art76p1
+    methods := [.literal, .systematic]
+    conclusion := "第76条治安管理处罚为「危害核设施核材料安全或编造散布虚假信息」与「构成违反治安管理行为」的合取；「违反本法规定」折叠入外部认定。"
+    scopeNote := "只刻画转致结构；治安违法构成与处罚幅度由治安管理规范认定。"
+    assumptions := ["触发与构成均为外部事实。"]
+    externalFacts := ["危害/虚假信息行为、治安违法构成。"] } publicSecurityPunishmentApplies
+
+@[legal_model] def modelArt90p1 : LegalModel (Art90Para1Facts → Bool) := LegalModel.mk
+  { source := art90p1
+    methods := [.literal, .systematic]
+    conclusion := "营运单位对「他人」人身伤亡、财产损失或环境损害的赔偿责任，为核事故因果与损害类型之一的合取，且战争、武装冲突、暴乱等除外证明不成立。"
+    scopeNote := "「等」使除外非封闭，由外部认定；本模型不判断赔偿数额与基金机制。"
+    assumptions := ["因果、损害类型与除外由外部认定；损害须为他人（第三人）损害。"]
+    externalFacts := ["核事故因果、他人损害类型、除外证明。"] } operatorCompensationLiable
+
+@[legal_model] def modelArt90Operator : LegalModel (DamageLiabilityFacts → Bool) := LegalModel.mk
+  { source := art90p1
+    methods := [.literal]
+    conclusion := "营运单位角色下应承担赔偿责任当且仅当核事故因果成立、损害类型成立且除外不成立。"
+    scopeNote := "损害类型折叠为单一标记，与三类型建模是同一规则的不同读法，不另证等价。"
+    assumptions := ["角色与要件为外部事实。"]
+    externalFacts := ["主体角色、核事故因果、他人损害与除外。"] } operatorLiable
+
+@[legal_model] def modelArt90Outcome : LegalModel (DamageLiabilityFacts → DamageLiabilityOutcome) := LegalModel.mk
+  { source := art90p1
+    methods := [.literal, .systematic]
+    supporting := [⟨art90p2, .relatedProvision, "供应商明文免责与追偿"⟩,
+                   ⟨art90p3, .relatedProvision, "第3款财务保证义务另论，本模型不量化"⟩]
+    conclusion := "第90条下：营运单位按要件得承担或本条下不承担；供应商为明文免责；其他主体条文未直接表态，单列为未表态，不塌缩为不承担。"
+    scopeNote := "未表态不等于免责；营运单位集中责任读法与一般侵权法读法并列留待法学复核。"
+    assumptions := ["角色归属由外部认定。"]
+    externalFacts := ["责任主体角色与第1款要件。"] } nuclearDamageLiabilityOutcome
+
+@[legal_model] def modelArt90Recourse : LegalModel (Bool → Bool → Bool) := LegalModel.mk
+  { source := art90p2
+    methods := [.literal]
+    conclusion := "营运单位追偿以「有约定」与「已承担赔偿责任」为合取条件，未先赔偿不可追偿。"
+    scopeNote := "只核验追偿时序；追偿范围与约定效力由合同法另行判断。"
+    assumptions := ["约定存在与已赔偿为外部事实。"]
+    externalFacts := ["是否存在约定、是否已承担赔偿。"] } operatorRecourseAvailable
+
+@[legal_model] def modelArt91 : LegalModel (Art91Facts → Bool) := LegalModel.mk
+  { source := art91p1
+    methods := [.literal]
+    conclusion := "刑事转致为「违反本法」与「构成犯罪」的合取；犯罪构成由刑法认定。"
+    scopeNote := "只核验转致要件；具体罪名与刑罚不在本模型内。"
+    assumptions := ["构成犯罪为外部认定。"]
+    externalFacts := ["是否违反本法、是否构成犯罪。"] } criminalLiabilityReferral
+
+@[legal_model] def modelArt92 : LegalModel (Art92Facts → Bool) := LegalModel.mk
+  { source := art92p1
+    methods := [.literal]
+    conclusion := "军工、军事核安全事项按本法原则由国务院、中央军事委员会另行规定；该谓词仅为事项归属的记号投影。"
+    scopeNote := "范围衔接条款，不承载实体责任判断；军工军事核安全的具体规则不在本模型内。"
+    assumptions := ["事项归属由外部认定。"]
+    externalFacts := ["是否属军工、军事核安全。"] } militaryNuclearSafetySeparatelyRegulated
+
+/-! ### 第 90 条责任主体角色的枚举绑定（营运单位 / 供应商；其他主体不在条文列举内） -/
+
+@[legal_model] def damageLiabilityRoles : List DamageLiabilityRole := [.operator, .supplier]
+
+@[legal_model] def damageLiabilityRoleBinding : LegalModel (List DamageLiabilityRole) :=
+  ⟨{ source := art90p1
+     methods := [.literal, .systematic]
+     supporting := [⟨art90p2, .relatedProvision, "第2款为供应商明文免责"⟩]
+     conclusion := "第90条明列的主体为核设施营运单位（第1款）与为其提供设备、工程以及服务等的单位（第2款，明文免责）。"
+     scopeNote := "条文未列举的第三类主体不进入本绑定；其未表态单列见 `DamageLiabilityOutcome.notAddressed`。"
+     assumptions := ["主体身份由外部事实认定。"]
+     externalFacts := ["责任主体是否营运单位或供应商。"] }, damageLiabilityRoles⟩
+
+@[legal_model] def damageLiabilityRoleMapping :
+    LegalModel.EnumerationMapping damageLiabilityRoleBinding :=
+  { entries := [("核设施营运单位", [.operator]),
+                ("提供设备、工程以及服务", [.supplier])]
+    termsPresent := by decide
+    distinctTerms := by decide
+    distinctValues := by decide
+    complete := by decide }
+
+attribute [legal_auxiliary "条文未列举的第三类主体，仅用于「条文未表态」分支"] DamageLiabilityRole.other
 
 end CnLaw.Semantics.NuclearSafetyLiabilityReferrals

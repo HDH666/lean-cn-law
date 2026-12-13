@@ -1,5 +1,6 @@
 import Init
 
+import CnLaw.Kernel.LegalModel.Attributes
 /-!
 # CnLaw.Semantics.NuclearSafetyCore — 《中华人民共和国核安全法》核心条文语义建模
 
@@ -72,11 +73,14 @@ Claim：GitHub issue #1249（https://github.com/lean-cn-law/lean-cn-law/issues/1
 
 namespace CnLaw.Semantics.NuclearSafetyCore
 
+open CnLaw.LawSource CnLaw.Interpretation CnLaw.LegalModel
+
 /-! ## A 组 — 第 27、28 条：运行许可证有效期与续期申请截止（届满前五年） -/
 
 /-- 第 27 条第 3 款逐字文本（骨架 i_53）：
 「核设施运行许可证的有效期为设计寿期。在有效期内，国务院核安全监督管理部门可以根据法律、
 行政法规和新的核安全标准的要求，对许可证规定的事项作出合理调整。」 -/
+@[legal_model]
 def renewalDeadlineMonth (designLifeMonths : Nat) : Int := (designLifeMonths : Int) - 60
 
 /-- 第 28 条逐字文本（骨架 i_55）：
@@ -84,18 +88,22 @@ def renewalDeadlineMonth (designLifeMonths : Nat) : Int := (designLifeMonths : I
 向国务院核安全监督管理部门提出延期申请，并对其是否符合核安全标准进行论证、验证，
 经审查批准后，方可继续运行。」
 建模约定：月份为整数，签发月为 0，设计寿期即有效期（月），续期申请截止 = 届满 − 60 个月。 -/
+@[legal_model]
 def renewalWindowFeasible (designLifeMonths : Nat) : Bool := decide (0 ≤ renewalDeadlineMonth designLifeMonths)
 
 /-- 修法候选补丁（非现行法）：截止月下界 12 个月，即有效期开始后至少留 12 个月窗口。 -/
+@[legal_auxiliary "修法候选补丁口径，非现行法条文，不承载现行法律判断"]
 def patchedRenewalDeadlineMonth (designLifeMonths : Nat) : Int := max 12 (renewalDeadlineMonth designLifeMonths)
 
 /-- `inScope` 表示已确认该许可证适用第 28 条续期规则，由外部认定。 -/
+@[legal_auxiliary "外部事实输入记录：设计寿期与适用范围认定"]
 structure LicenceFacts where
   designLifeMonths : Nat
   inScope : Bool
   deriving Repr, DecidableEq
 
 /-- 适用范围内才给出续期申请截止月；范围外为 `none`。 -/
+@[legal_model]
 def renewalDeadline (f : LicenceFacts) : Option Int :=
   if f.inScope then some (renewalDeadlineMonth f.designLifeMonths) else none
 
@@ -123,18 +131,21 @@ theorem art28_cliff_concrete :
   decide
 
 /-- 补丁截止月恒不早于签发月 0。 -/
+@[legal_auxiliary "修法候选口径的性质证明，非现行法结论"]
 theorem art28_patched_not_before_issuance (x : Nat) :
     0 ≤ patchedRenewalDeadlineMonth x := by
   unfold patchedRenewalDeadlineMonth
   omega
 
 /-- 寿期至少 72 个月时，补丁截止月与现行口径截止月一致（不改变长寿期情形）。 -/
+@[legal_auxiliary "修法候选口径的桥接性质证明，非现行法结论"]
 theorem art28_patched_agrees_long_life (x : Nat) (h : 72 ≤ x) :
     patchedRenewalDeadlineMonth x = renewalDeadlineMonth x := by
   unfold patchedRenewalDeadlineMonth renewalDeadlineMonth
   omega
 
 /-- 寿期至少 12 个月时，补丁截止月不超过有效期终点（仍在有效期内）。 -/
+@[legal_auxiliary "修法候选口径的性质证明，非现行法结论"]
 theorem art28_patched_within_validity (x : Nat) (h : 12 ≤ x) :
     patchedRenewalDeadlineMonth x ≤ (x : Int) := by
   unfold patchedRenewalDeadlineMonth renewalDeadlineMonth
@@ -169,6 +180,7 @@ theorem art28_renewalDeadline_some_iff (f : LicenceFacts) :
 第 93 条定义文本已另行对照全国人大法律法规数据库官本逐字核对（本法 flk.npc.gov.cn 条目
 `2c909fdd678bf17901678bf8592a0a19`，2026-12-12 检索）。`unlicensedConstructionOrOperation`
 对应该第（一）项行为的外部认定参数。 -/
+@[legal_auxiliary "外部事实输入记录：境内、申请/持有许可、经营运行能力与无证行为的事实认定"]
 structure OperatorFacts where
   inTerritory : Bool
   appliedOrHoldsLicence : Bool
@@ -181,22 +193,35 @@ structure OperatorFacts where
 「在中华人民共和国境内」、`appliedOrHoldsLicence` 覆盖「申请或者持有核设施安全许可证」、
 `capableOfOperation` 覆盖「可以经营和运行核设施」，三字段均由外部认定，模型只刻画
 条件组合。 -/
+@[legal_model]
 def isNuclearOperator (f : OperatorFacts) : Bool :=
   f.inTerritory && f.appliedOrHoldsLicence && f.capableOfOperation
 
 /-- 第 79 条罚则主语 = 核设施营运单位，且行为属于列举情形之一（此处以
 `unlicensedConstructionOrOperation` 为外部认定的列举情形成员参数）。 -/
+@[legal_model]
 def art79Punishable (f : OperatorFacts) : Bool :=
   isNuclearOperator f && f.unlicensedConstructionOrOperation
+
+/-- 第 85 条事实输入（外部认定）：是否未经许可持有核材料。 -/
+@[legal_auxiliary "外部事实输入记录：未经许可持有核材料的事实认定"]
+structure Art85Facts where
+  unlicensedHolding : Bool
+  deriving Repr, DecidableEq
 
 /-- 第 85 条逐字文本（骨架 i_160）：
 「违反本法规定，未经许可持有核材料的，由国务院核工业主管部门没收非法持有的核材料，
 并处十万元以上五十万元以下的罚款；有违法所得的，没收违法所得。」
 该条主语不是第 93 条定义的核设施营运单位，而是直接以未经许可持有核材料为构成。
-`art85DirectPenalty` 仅为记号投影（返回入参本身），用于在算例中与第 79 条的主语限定作对照，
-不承载条文结构；数额见 `NuclearSafetyPenalties.fineRangeFen 85`。 -/
-def art85DirectPenalty (unlicensedHoldingNuclearMaterial : Bool) : Bool :=
-  unlicensedHoldingNuclearMaterial
+`art85Penalizes` 即该构成要件的合取刻画（单要件）；数额见
+`NuclearSafetyPenalties.fineRangeFen 85`。 -/
+@[legal_model]
+def art85Penalizes (f : Art85Facts) : Bool := f.unlicensedHolding
+
+/-- 第 85 条可罚当且仅当存在未经许可持有核材料的事实。 -/
+theorem art85_penalizes_iff (f : Art85Facts) :
+    art85Penalizes f = true ↔ f.unlicensedHolding = true := by
+  simp [art85Penalizes]
 
 /-- 从未申请或持有许可证者按第 93 条定义永远不是核设施营运单位——也因此落在
 第 79 条以「核设施营运单位」为罚则主语的条首之外。 -/
@@ -218,11 +243,11 @@ theorem art79_operator_gap_concrete :
     art79Punishable ⟨true, false, true, true⟩ = false ∧
     isNuclearOperator ⟨true, true, true, true⟩ = true ∧
     art79Punishable ⟨true, true, true, true⟩ = true ∧
-    art85DirectPenalty true = true := by
+    art85Penalizes ⟨true⟩ = true := by
   decide
 
 /-- 从未申请或持有许可证者在**任何**其余事实组合下都不落入第 79 条条首：全称形式钉定
-「第 79 条可罚 ⇒ 已申请或持有许可证」。第 85 条的直接罚则（`art85DirectPenalty`）不经本定义
+「第 79 条可罚 ⇒ 已申请或持有许可证」。第 85 条的罚则（`art85Penalizes`）不经本定义
 判定，二者的对照见 `art79_operator_gap_concrete` 的算例。 -/
 theorem art79_never_applied_not_punishable (f : OperatorFacts)
     (h : f.appliedOrHoldsLicence = false) :
@@ -260,6 +285,7 @@ theorem art79_never_applied_not_punishable (f : OperatorFacts)
 两条罚则中与「未征求意见」直接对应的列举项亦分属不同主体：第 75 条第（三）项针对
 省级政府一侧（处分），第 77 条第（五）项针对营运单位一侧（责令改正、警告、罚款），
 不混用。 -/
+@[legal_model, legal_non_action]
 inductive ConsultationSubject where
   | operator
   | provincialGovernment
@@ -268,6 +294,7 @@ inductive ConsultationSubject where
 /-- 第 66 条征求意见并反馈的事实参数（均外部认定）：
 `subject` 为主体；`consulted` 是否已征求利益相关方意见；`feedbackGiven` 是否已以
 适当形式反馈。 -/
+@[legal_auxiliary "外部事实输入记录：主体、征求与反馈事实认定"]
 structure ConsultationFacts where
   subject : ConsultationSubject
   consulted : Bool
@@ -275,12 +302,14 @@ structure ConsultationFacts where
   deriving Repr, DecidableEq
 
 /-- 第 66 条合规 = 已征求利益相关方意见且已以适当形式反馈。 -/
+@[legal_model]
 def art66Compliant (f : ConsultationFacts) : Bool :=
   f.consulted && f.feedbackGiven
 
 /-- 第 75 条第（三）项列举项的触发条件（仅省级政府一侧）：
 「核设施所在地省、自治区、直辖市人民政府未就影响公众利益的重大核安全事项征求
 利益相关方意见的」。仅及「未征求」，未及「未反馈」。 -/
+@[legal_model]
 def art75Item3Triggered (f : ConsultationFacts) : Bool :=
   match f.subject with
   | .provincialGovernment => !f.consulted
@@ -289,6 +318,7 @@ def art75Item3Triggered (f : ConsultationFacts) : Bool :=
 /-- 第 77 条第（五）项列举项的触发条件（仅营运单位一侧）：
 「核设施营运单位未就涉及公众利益的重大核安全事项征求利益相关方意见的」。
 仅及「未征求」，未及「未反馈」。 -/
+@[legal_model]
 def art77Item5Triggered (f : ConsultationFacts) : Bool :=
   match f.subject with
   | .operator => !f.consulted
@@ -297,6 +327,7 @@ def art77Item5Triggered (f : ConsultationFacts) : Bool :=
 /-- 两个已核列举项（第 75 条第（三）项 / 第 77 条第（五）项）的触发并集。
 **限定**：本谓词只刻画这两项列举项的触发条件，不表示第 75、77 条整体罚则的覆盖范围，
 也不表示「已征求但未反馈」不受任何罚则约束（其他列举项与其他规范未在本模块核验）。 -/
+@[legal_model]
 def art75Art77ListedItemTriggered (f : ConsultationFacts) : Bool :=
   art75Item3Triggered f || art77Item5Triggered f
 
@@ -356,11 +387,154 @@ theorem art66_listed_item_implies_noncompliant (f : ConsultationFacts)
 
 /-- Main.lean 演示输出入口（可执行演示入口，可由 Main 接入调用；本专题 PR 不修改 Main.lean）：A 组 36/60/600 个月悬崖、
 B 组营运单位差距见证、C 组反馈缺口算例。 -/
+@[legal_auxiliary "可执行演示输出，不承载法律判断"]
 def demoOutput : IO Unit := do
   IO.println ""
   IO.println "《核安全法》第27/28条运行许可证续期悬崖与第93/79/85、66/75/77条核心候选"
   IO.println s!"    - A组 寿期36/60/61/600个月的截止月(签发月=0): {renewalDeadlineMonth 36} / {renewalDeadlineMonth 60} / {renewalDeadlineMonth 61} / {renewalDeadlineMonth 600}; 窗口可行(36/60): {renewalWindowFeasible 36} / {renewalWindowFeasible 60}; 补丁截止(36/600): {patchedRenewalDeadlineMonth 36} / {patchedRenewalDeadlineMonth 600}"
-  IO.println s!"    - B组 未申请未持证的建设者(境内/可运行/无证行为): 是营运单位={isNuclearOperator ⟨true, false, true, true⟩} / 第79条可罚={art79Punishable ⟨true, false, true, true⟩}; 持照营运者同行为: 是营运单位={isNuclearOperator ⟨true, true, true, true⟩} / 第79条可罚={art79Punishable ⟨true, true, true, true⟩}; 第85条未经许可持材直接罚则={art85DirectPenalty true}"
+  IO.println s!"    - B组 未申请未持证的建设者(境内/可运行/无证行为): 是营运单位={isNuclearOperator ⟨true, false, true, true⟩} / 第79条可罚={art79Punishable ⟨true, false, true, true⟩}; 持照营运者同行为: 是营运单位={isNuclearOperator ⟨true, true, true, true⟩} / 第79条可罚={art79Punishable ⟨true, true, true, true⟩}; 第85条未经许可持材罚则={art85Penalizes ⟨true⟩}"
   IO.println s!"    - C组 营运单位已征求未反馈: 合规={art66Compliant ⟨ConsultationSubject.operator, true, false⟩} / 第75(3)项触发={art75Item3Triggered ⟨ConsultationSubject.operator, true, false⟩} / 第77(5)项触发={art77Item5Triggered ⟨ConsultationSubject.operator, true, false⟩}; 省级政府未征求: 第75(3)项触发={art75Item3Triggered ⟨ConsultationSubject.provincialGovernment, false, false⟩} / 第77(5)项触发={art77Item5Triggered ⟨ConsultationSubject.provincialGovernment, false, false⟩}"
+
+
+/-! ## 法源与解释绑定
+
+第 27、28、66、79、85、93 条逐字原文取自仓内骨架：`Part001.lean`（i_53、i_55）与
+`Part002.lean`（i_133、i_134、i_154、i_160、i_173）；第 75 条第（三）项与第 77 条第（五）项
+骨架只收条首，列举项按全国人大法律法规数据库官本补入（见模块头注）。
+条项定位约定：`paragraph` 字段为「款」级；条文内的「项」按 `"款号（项号）"` 记，
+如第 75 条第 1 款第（三）项记作 `"1（三）"`，所引项文保留官方项号与句末标点。 -/
+
+@[legal_source] def art27p3 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨27, 0⟩, "3"⟩, "核设施运行许可证的有效期为设计寿期。在有效期内，国务院核安全监督管理部门可以根据法律、行政法规和新的核安全标准的要求，对许可证规定的事项作出合理调整。"⟩
+@[legal_source] def art28p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨28, 0⟩, "1"⟩, "核设施运行许可证有效期届满需要继续运行的，核设施营运单位应当于有效期届满前五年，向国务院核安全监督管理部门提出延期申请，并对其是否符合核安全标准进行论证、验证，经审查批准后，方可继续运行。"⟩
+@[legal_source] def art93p4 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "4"⟩, "核设施营运单位，是指在中华人民共和国境内，申请或者持有核设施安全许可证，可以经营和运行核设施的单位。"⟩
+@[legal_source] def art79p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨79, 0⟩, "1"⟩, "违反本法规定，核设施营运单位有下列情形之一的，由国务院核安全监督管理部门责令改正，处一百万元以上五百万元以下的罚款；拒不改正的，责令停止建设或者停产整顿；有违法所得的，没收违法所得；造成环境污染的，责令限期采取治理措施消除污染，逾期不采取措施的，指定有能力的单位代为履行，所需费用由污染者承担；对直接负责的主管人员和其他直接责任人员，处五万元以上二十万元以下的罚款："⟩
+@[legal_source] def art85p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨85, 0⟩, "1"⟩, "违反本法规定，未经许可持有核材料的，由国务院核工业主管部门没收非法持有的核材料，并处十万元以上五十万元以下的罚款；有违法所得的，没收违法所得。"⟩
+@[legal_source] def art66p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨66, 0⟩, "1"⟩, "核设施营运单位应当就涉及公众利益的重大核安全事项通过问卷调查、听证会、论证会、座谈会，或者采取其他形式征求利益相关方的意见，并以适当形式反馈。"⟩
+@[legal_source] def art66p2 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨66, 0⟩, "2"⟩, "核设施所在地省、自治区、直辖市人民政府应当就影响公众利益的重大核安全事项举行听证会、论证会、座谈会，或者采取其他形式征求利益相关方的意见，并以适当形式反馈。"⟩
+@[legal_source] def art75p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨75, 0⟩, "1"⟩, "违反本法规定，有下列情形之一的，对直接负责的主管人员和其他直接责任人员依法给予处分："⟩
+@[legal_source] def art75p3 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨75, 0⟩, "1（三）"⟩, "（三）核设施所在地省、自治区、直辖市人民政府未就影响公众利益的重大核安全事项征求利益相关方意见的；"⟩
+@[legal_source] def art77p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨77, 0⟩, "1"⟩, "违反本法规定，有下列情形之一的，由国务院核安全监督管理部门或者其他有关部门责令改正，给予警告；情节严重的，处二十万元以上一百万元以下的罚款；拒不改正的，责令停止建设或者停产整顿："⟩
+@[legal_source] def art77p5 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨77, 0⟩, "1（五）"⟩, "（五）核设施营运单位未就涉及公众利益的重大核安全事项征求利益相关方意见的。"⟩
+
+@[legal_model] def modelArt27p3 : LegalModel (Nat → Int) := LegalModel.mk
+  { source := art27p3
+    methods := [.literal, .systematic]
+    supporting := [⟨art28p1, .relatedProvision, "第28条以届满前五年为延期申请期"⟩]
+    conclusion := "运行许可证有效期等于设计寿期；以月计、发证月为零时，第28条「届满前五年」的申请截止月为设计寿期减六十。"
+    scopeNote := "只把第27条第3款与第28条衔接为月度截止；设计寿期的具体核定属外部事实。"
+    assumptions := ["一年按十二个月折算；寿期与有效期为同一区间。"]
+    externalFacts := ["设计寿期与发证时点。"] } renewalDeadlineMonth
+
+@[legal_model] def modelRenewalWindow : LegalModel (Nat → Bool) := LegalModel.mk
+  { source := art28p1
+    methods := [.literal]
+    conclusion := "续期申请窗口可行当且仅当设计寿期不少于六十个月，即截止月不早于发证月。"
+    scopeNote := "仅判断窗口在时间上是否可行；不判断实体条件是否满足，也不主张短寿期设施实际存在。"
+    assumptions := ["发证月为零。"]
+    externalFacts := ["设计寿期。"] } renewalWindowFeasible
+
+@[legal_model] def modelRenewalDeadline : LegalModel (LicenceFacts → Option Int) := LegalModel.mk
+  { source := art28p1
+    methods := [.literal]
+    conclusion := "适用第28条的许可证给出续期截止月，范围外不给截止月；截止月即设计寿期减六十。"
+    scopeNote := "适用范围由外部认定；不在范围内的许可证不推定适用第28条。"
+    assumptions := ["范围为外部事实。"]
+    externalFacts := ["是否在适用范围内、设计寿期。"] } renewalDeadline
+
+@[legal_model] def modelArt93p4 : LegalModel (OperatorFacts → Bool) := LegalModel.mk
+  { source := art93p4
+    methods := [.literal]
+    conclusion := "核设施营运单位为境内、申请或者持有核设施安全许可证、可以经营和运行核设施的单位，三要件合取。"
+    scopeNote := "仅界定第93条第4款用语；「的单位」头名词折叠于外部认定，不另设字段。"
+    assumptions := ["三要件均由外部认定。"]
+    externalFacts := ["境内、许可申请/持有、经营运行能力。"] } isNuclearOperator
+
+@[legal_model] def modelArt79 : LegalModel (OperatorFacts → Bool) := LegalModel.mk
+  { source := art79p1
+    methods := [.literal, .systematic]
+    supporting := [⟨art93p4, .relatedProvision, "条首主语「核设施营运单位」按第93条第4款定义"⟩,
+                   ⟨art85p1, .relatedProvision, "第85条对照：未经许可持有核材料不以营运单位为限"⟩]
+    conclusion := "第79条条首把可罚主体限定为核设施营运单位；从未申请或持有许可证者不落入条首，即使实施无证建造、运行等行为。"
+    scopeNote := "结论仅限本法罚则内部与第79条条首；法外救济与其他罚则不因此否定。定性为 legislativeDefect 候选（语义扫雷 `eca9ced0b90d`；同条款集另有 `4f6a519031f4` 被判假阳性），待法学复核，非已确认缺陷。"
+    assumptions := ["列举情形之一由外部认定（此处以无证建造运行行为为例）。"]
+    externalFacts := ["营运单位身份与列举情形。"] } art79Punishable
+
+@[legal_model] def modelArt66 : LegalModel (ConsultationFacts → Bool) := LegalModel.mk
+  { source := art66p1
+    methods := [.literal, .systematic]
+    supporting := [⟨art66p2, .relatedProvision, "第2款对省级政府的同构义务"⟩]
+    conclusion := "第66条合规为「已征求利益相关方意见」与「已以适当形式反馈」两要件合取；两要件缺一即不合规。"
+    scopeNote := "只刻画第66条义务结构；两条罚则列举项是否覆盖反馈缺位另行判断。"
+    assumptions := ["征求与反馈事实由外部认定。"]
+    externalFacts := ["主体、征求方式与反馈形式。"] } art66Compliant
+
+@[legal_model] def modelArt75p3 : LegalModel (ConsultationFacts → Bool) := LegalModel.mk
+  { source := art75p3
+    methods := [.literal, .systematic]
+    supporting := [⟨art75p1, .relatedProvision, "条首：有列举情形之一的，对直接负责的主管人员和其他直接责任人员依法给予处分"⟩]
+    conclusion := "第75条第（三）项只针对核设施所在地省级政府未征求意见的情形；处分对象与后果取自同条条首，本模型只刻画该项触发条件。"
+    scopeNote := "仅该项列举项的触发条件；不推出第75条其余列举项或整条罚则的覆盖范围。"
+    assumptions := ["主体为省级政府。"]
+    externalFacts := ["是否已征求意见。"] } art75Item3Triggered
+
+@[legal_model] def modelArt77p5 : LegalModel (ConsultationFacts → Bool) := LegalModel.mk
+  { source := art77p5
+    methods := [.literal, .systematic]
+    supporting := [⟨art77p1, .relatedProvision, "条首：责令改正、警告、情节严重处罚款、拒不改正责令停建停产整顿"⟩]
+    conclusion := "第77条第（五）项只针对核设施营运单位未征求意见的情形；处罚种类与幅度取自同条条首，本模型只刻画该项触发条件。"
+    scopeNote := "仅该项列举项的触发条件；不推出第77条其余列举项或整条罚则的覆盖范围。"
+    assumptions := ["主体为核设施营运单位。"]
+    externalFacts := ["是否已征求意见。"] } art77Item5Triggered
+
+@[legal_model] def modelArt75Art77Listed : LegalModel (ConsultationFacts → Bool) := LegalModel.mk
+  { source := art75p3
+    methods := [.literal, .systematic]
+    supporting := [⟨art77p5, .relatedProvision, "第77条第（五）项营运单位一侧"⟩]
+    conclusion := "两项已核列举项的触发并集：任一主体未征求意见时触发对应一项；已征求但未反馈时两项均不触发。"
+    scopeNote := "仅这两项列举项的并集，不代表第75、77条整条罚则的覆盖范围，也不表示反馈缺位不受任何规范约束。"
+    assumptions := ["两项列举项为已逐字核对的限定范围。"]
+    externalFacts := ["主体与征求事实。"] } art75Art77ListedItemTriggered
+
+@[legal_model] def modelArt85 : LegalModel (Art85Facts → Bool) := LegalModel.mk
+  { source := art85p1
+    methods := [.literal]
+    conclusion := "第85条以「未经许可持有核材料」为构成，由国务院核工业主管部门没收非法持有的核材料并处罚款；该条主语不是第93条定义的核设施营运单位。"
+    scopeNote := "只核验第85条构成与处罚机关；罚款区间另见 `NuclearSafetyPenalties.fineRangeFen 85`，个案数额与情节不在本模型内。"
+    assumptions := ["是否未经许可持有核材料由外部认定。"]
+    externalFacts := ["未经许可持有核材料的事实。"] } art85Penalizes
+
+/-! ### 第 66 条义务主体的枚举绑定（营运单位 / 省级政府） -/
+
+@[legal_model] def consultationSubjects : List ConsultationSubject :=
+  [.operator, .provincialGovernment]
+
+@[legal_model] def consultationSubjectBinding : LegalModel (List ConsultationSubject) :=
+  ⟨{ source := art66p1
+     methods := [.literal, .systematic]
+     supporting := [⟨art66p2, .relatedProvision, "第2款把同构义务课于省级政府"⟩]
+     conclusion := "第66条两项义务分别由核设施营运单位（第1款）与核设施所在地省级政府（第2款）承担。"
+     scopeNote := "只绑定第66条义务主体，不判断个案中主体的实际归属。"
+     assumptions := ["主体归属由外部事实认定。"]
+     externalFacts := ["义务主体是营运单位还是省级政府。"] }, consultationSubjects⟩
+
+@[legal_model] def consultationSubjectMapping :
+    LegalModel.EnumerationMapping consultationSubjectBinding :=
+  { entries := [("核设施营运单位", [.operator]),
+                ("省、自治区、直辖市人民政府", [.provincialGovernment])]
+    termsPresent := by decide
+    distinctTerms := by decide
+    distinctValues := by decide
+    complete := by decide }
 
 end CnLaw.Semantics.NuclearSafetyCore

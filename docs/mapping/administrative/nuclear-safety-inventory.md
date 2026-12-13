@@ -12,4 +12,4 @@
 
 注一：A 组第 27 条未入数值目录，但为 Core 计算前提——第 28 条续期截止 `L − 60` 直接以第 27 条第 3 款「运行许可证有效期为设计寿期」为输入，故计入 A 组而非按目录有无归类；第 94 条（施行日期 2018-01-01）只作盘点，未建模。注二：筛查剔除 5 项一句带过：4 项假阳性与第 90 条财务保证的 `constructiveLeave`，不展开。
 
-注三（成果口径）：本专题 7 个模块合计 140 条公开定理，机械口径为「7 个模块 / 140 条公开定理」（Core 19 + Timeline 33 + WasteExemption 10 + Penalties 16 + Definitions 10 + ScopeDefinitions 28 + LiabilityReferrals 24）。其中约半数定理以「全称 iff + `decide` 算例」成对出现：法律内容在建模声明（`structure`/`def` 与条文字段的对应关系）里，定理只保证模型内部自洽与边界翻转；不宜把定理条数直接当作「已证明的法律结论」条数。
+注三（成果口径）：本专题 7 个模块合计 142 条公开定理，机械口径为「7 个模块 / 142 条公开定理」（Core 20 + Timeline 34 + WasteExemption 10 + Penalties 16 + Definitions 10 + ScopeDefinitions 28 + LiabilityReferrals 24）。其中约半数定理以「全称 iff + `decide` 算例」成对出现：法律内容在建模声明（`structure`/`def` 与条文字段的对应关系）里，定理只保证模型内部自洽与边界翻转；不宜把定理条数直接当作「已证明的法律结论」条数。

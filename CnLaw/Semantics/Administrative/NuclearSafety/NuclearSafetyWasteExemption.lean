@@ -1,5 +1,7 @@
 import Init
 
+import CnLaw.Kernel.LegalModel.Attributes
+import CnLaw.Semantics.Shared.ActionVocabulary
 /-!
 # CnLaw.Semantics.NuclearSafetyWasteExemption — 《中华人民共和国核安全法》第四十三条放射性废物许可与豁免
 
@@ -80,7 +82,10 @@ CnLawNational/N/Administrative/S066/Part001.lean，本模块逐字引文抄自�
 
 namespace CnLaw.Semantics.NuclearSafetyWasteExemption
 
+open CnLaw.LawSource CnLaw.Interpretation CnLaw.LegalModel
+
 /-- 第四十三条的活动动词枚举：第 2 款三动词处理、贮存、处置。 -/
+@[legal_model, legal_action]
 inductive WasteActivity where
   | processing
   | storage
@@ -91,6 +96,7 @@ inductive WasteActivity where
 是否利用与核设施配套建设的处理、贮存设施；处理、贮存的是否为本单位产生的放射性废物；
 以及活动类别。`isNuclearOperator` 的认定标准对应核安全法对「核设施营运单位」的定义
 （见 CnLaw/Semantics/Administrative/NuclearSafety/NuclearSafetyCore.lean 对第 93 条第 4 款的处理），本模块不重定义。 -/
+@[legal_auxiliary "外部事实输入记录：专门从事、营运单位、配套设施与本单位废物的事实认定"]
 structure WasteFacts where
   specializedOperator : Bool
   isNuclearOperator : Bool
@@ -103,6 +109,7 @@ structure WasteFacts where
 按 `WasteFacts` 的构造约定，`activity` 预设已落在第四十三条范围内
 （处理、贮存、处置三者之一），故第 2 款要求恰由 `specializedOperator` 刻画，
 不随活动三选一而变化；非专门单位时第 2 款不课许可。 -/
+@[legal_model]
 def requiresWasteLicence (f : WasteFacts) : Bool :=
   f.specializedOperator
 
@@ -110,6 +117,7 @@ def requiresWasteLicence (f : WasteFacts) : Bool :=
 处理、贮存本单位产生的放射性废物的，无需申请许可。合取四条件：
 营运单位身份、利用配套处理/贮存设施、本单位产生、活动为处理或贮存。
 第 3 款动词集合只有处理、贮存，处置不在其内（文本事实比较，见文件头边界注记）。 -/
+@[legal_model]
 def art43Exempt (f : WasteFacts) : Bool :=
   f.isNuclearOperator && f.usesAuxiliaryFacilities && f.ownUnitWaste &&
     (match f.activity with
@@ -123,6 +131,7 @@ def art43Exempt (f : WasteFacts) : Bool :=
 （`art43_exempt_concrete` 的专门处置对照项以外的重叠算例见证该假设）。
 该假设是本模块的解释口径而非条文复述，其正当性待法学复核；
 此处仅按第 3 款的规范强度（specific exemption）建模。 -/
+@[legal_model]
 def needsLicenceAfterExemption (f : WasteFacts) : Bool :=
   requiresWasteLicence f && !art43Exempt f
 
@@ -208,11 +217,83 @@ theorem art43_disposal_outside_exemption_verbs :
 
 /-- Main.lean 演示输出入口（可执行演示入口，可由 Main 接入调用；本专题 PR 不修改 Main.lean）：第四十三条第 2 款许可要求、
 第 3 款豁免（含处置对照）与豁免后净义务。 -/
+@[legal_auxiliary "可执行演示输出，不承载法律判断"]
 def demoOutput : IO Unit := do
   IO.println ""
   IO.println "《核安全法》第43条放射性废物处理/贮存/处置许可与营运单位配套设施豁免"
   IO.println s!"    - 专门处理者(营运单位/配套设施/本单位废物): 第2款许可要求={requiresWasteLicence ⟨true, true, true, true, WasteActivity.processing⟩} / 第3款豁免={art43Exempt ⟨true, true, true, true, WasteActivity.processing⟩} / 豁免后净义务={needsLicenceAfterExemption ⟨true, true, true, true, WasteActivity.processing⟩}"
   IO.println s!"    - 同组事实改为处置: 第2款许可要求={requiresWasteLicence ⟨true, true, true, true, WasteActivity.disposal⟩} / 第3款豁免={art43Exempt ⟨true, true, true, true, WasteActivity.disposal⟩} / 豁免后净义务={needsLicenceAfterExemption ⟨true, true, true, true, WasteActivity.disposal⟩}"
   IO.println s!"    - 非本单位废物的处理: 第3款豁免={art43Exempt ⟨true, true, true, false, WasteActivity.processing⟩}; 非专门单位的贮存: 第2款许可要求={requiresWasteLicence ⟨false, true, true, true, WasteActivity.storage⟩} / 第3款豁免={art43Exempt ⟨false, true, true, true, WasteActivity.storage⟩}"
+
+
+/-! ## 法源与解释绑定
+
+第 43 条三款逐字原文取自仓内骨架 `CnLawNational/N/Administrative/S066/Part001.lean`（i_83–i_85）。 -/
+
+@[legal_source] def art43p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨43, 0⟩, "1"⟩, "国家建立放射性废物管理许可制度。"⟩
+@[legal_source] def art43p2 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨43, 0⟩, "2"⟩, "专门从事放射性废物处理、贮存、处置的单位，应当向国务院核安全监督管理部门申请许可。"⟩
+@[legal_source] def art43p3 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨43, 0⟩, "3"⟩, "核设施营运单位利用与核设施配套建设的处理、贮存设施，处理、贮存本单位产生的放射性废物的，无需申请许可。"⟩
+
+@[legal_model] def modelArt43p2 : LegalModel (WasteFacts → Bool) := LegalModel.mk
+  { source := art43p2
+    methods := [.literal, .systematic]
+    supporting := [⟨art43p1, .relatedProvision, "第1款确立放射性废物管理许可制度"⟩]
+    conclusion := "第43条第2款对「专门从事放射性废物处理、贮存、处置」的单位课予向国务院核安全监督管理部门申请许可的义务；非专门单位不因本款负许可义务。"
+    scopeNote := "仅第43条第2款；与第22条核设施安全许可是不同制度，不混同；第642条等跨法规范另行复核。"
+    assumptions := ["活动类别由外部事实认定落在处理/贮存/处置三者之内。"]
+    externalFacts := ["单位是否专门从事废物处理、贮存、处置。"] } requiresWasteLicence
+
+@[legal_model] def modelArt43p3 : LegalModel (WasteFacts → Bool) := LegalModel.mk
+  { source := art43p3
+    methods := [.literal, .systematic]
+    conclusion := "第43条第3款豁免须同时具备：核设施营运单位、利用与核设施配套建设的设施、处理或贮存本单位产生的废物；活动为处置时不适用本款。"
+    scopeNote := "仅第43条第3款的申请许可豁免；第44条送交处置、第48条费用等许可外义务不受影响。是否构成体系缺口待法学复核。"
+    assumptions := ["「处理、贮存」按条文动词集合读，「等」不扩及处置。"]
+    externalFacts := ["营运单位身份、配套设施使用、废物来源、活动类别。"] } art43Exempt
+
+@[legal_model] def modelArt43Net : LegalModel (WasteFacts → Bool) := LegalModel.mk
+  { source := art43p2
+    methods := [.literal, .systematic]
+    supporting := [⟨art43p3, .relatedProvision, "同条第3款的具体豁免"⟩]
+    conclusion := "净许可义务为第2款要求且未获第3款豁免；豁免成立时覆盖一般许可要求（解释口径，待法学复核）。"
+    scopeNote := "仅组合同条两款；重叠情形下「豁免覆盖一般要求」是标注的解释选择，不是条文原话。"
+    assumptions := ["第3款为具体豁免，优先于第2款的一般要求。"]
+    externalFacts := ["同第2、3款事实。"] } needsLicenceAfterExemption
+
+/-! ### 第 43 条活动动词的枚举绑定（处理 / 贮存 / 处置） -/
+
+@[legal_model] def wasteActivities : List WasteActivity :=
+  [.processing, .storage, .disposal]
+
+@[legal_model] def wasteActivityBinding : LegalModel (List WasteActivity) :=
+  ⟨{ source := art43p2
+     methods := [.literal, .systematic]
+     supporting := [⟨art43p3, .relatedProvision, "第3款豁免只列处理、贮存"⟩]
+     conclusion := "第43条第2款的活动动词为处理、贮存、处置；第3款豁免只及处理、贮存，处置不在其内。"
+     scopeNote := "只绑定本条两款的活动动词集合；不对跨法（如生态环境法典第642条）的主体范围作等同。"
+     assumptions := ["活动类别由外部事实认定。"]
+     externalFacts := ["单位从事的是处理、贮存还是处置。"] }, wasteActivities⟩
+
+@[legal_model] def wasteActivityMapping :
+    LegalModel.EnumerationMapping wasteActivityBinding :=
+  { entries := [("处理", [.processing]),
+                ("贮存", [.storage]),
+                ("处置", [.disposal])]
+    termsPresent := by decide
+    distinctTerms := by decide
+    distinctValues := by decide
+    complete := by decide }
+
+/-- 本条语境下的动作词义成分：只标抽象概念，不赋予主体权限。 -/
+@[legal_model] def wasteActivityActionConcepts :
+    LegalModel (WasteActivity → List CnLaw.Semantics.Shared.ActionVocabulary.Action) :=
+  LegalModel.mk wasteActivityBinding.reading
+    (fun
+      | .processing => [.takeMeasure]
+      | .storage => [.manage]
+      | .disposal => [.takeMeasure])
 
 end CnLaw.Semantics.NuclearSafetyWasteExemption

@@ -1,5 +1,6 @@
 import Init
 
+import CnLaw.Kernel.LegalModel.Attributes
 /-!
 # CnLaw.Semantics.NuclearSafetyDefinitions — 《中华人民共和国核安全法》第93条用语定义语义建模（节选）
 
@@ -80,6 +81,8 @@ import Init
 
 namespace CnLaw.Semantics.NuclearSafetyDefinitions
 
+open CnLaw.LawSource CnLaw.Interpretation CnLaw.LegalModel
+
 /-! ## 核事故（第 93 条第 2 款，i_171） -/
 
 /-- 第 93 条第 2 款逐字文本（骨架 i_171）：
@@ -87,6 +90,7 @@ namespace CnLaw.Semantics.NuclearSafetyDefinitions
 核材料所发生的放射性、毒害性、爆炸性或者其他危害性事故，或者一系列事故。」
 建模约定：四个来源项与四个危害类型项逐字对应；「或者一系列事故」读作与
 危害类型并列的一个析取支，与来源条件合取，析取为含括析取。 -/
+@[legal_auxiliary "外部事实输入记录：核事故来源与危害类型的事实认定，不承载条文判断"]
 structure NuclearAccidentFacts where
   insideFuel : Bool
   insideRadioactiveProduct : Bool
@@ -100,6 +104,7 @@ structure NuclearAccidentFacts where
   deriving Repr, DecidableEq
 
 /-- 核事故的定义刻画：来源四项至少一项，且（危害类型至少一项或为一系列事故）。 -/
+@[legal_model]
 def isNuclearAccident (f : NuclearAccidentFacts) : Bool :=
   (f.insideFuel || f.insideRadioactiveProduct || f.insideRadioactiveWaste ||
       f.transportedNuclearMaterial)
@@ -143,6 +148,7 @@ theorem art93_nuclearAccident_boundary_concrete :
 和核安全电气设备。」
 建模约定：「包括……」为说明性列举，机械／电气子类标记为外部认定字段，
 不作为资格必要条件；资格由前三条件合取决定。 -/
+@[legal_auxiliary "外部事实输入记录：设备使用场所、功能与子类标记的事实认定"]
 structure NuclearSafetyEquipmentFacts where
   usedInNuclearFacility : Bool
   performsNuclearSafetyFunction : Bool
@@ -152,6 +158,7 @@ structure NuclearSafetyEquipmentFacts where
   deriving Repr, DecidableEq
 
 /-- 核安全设备的定义刻画：在核设施中使用、执行核安全功能、且为设备（子类型标记不参与）。 -/
+@[legal_model]
 def isNuclearSafetyEquipment (f : NuclearSafetyEquipmentFacts) : Bool :=
   f.usedInNuclearFacility && f.performsNuclearSafetyFunction && f.isEquipment
 
@@ -185,6 +192,7 @@ theorem art93_nuclearSafetyEquipment_boundary_concrete :
 /-- 第 93 条第 6 款逐字文本（骨架 i_175）：
 「乏燃料，是指在反应堆堆芯内受过辐照并从堆芯永久卸出的核燃料。」
 三个条件逐字对应：核燃料、在反应堆堆芯内受过辐照、从堆芯永久卸出。 -/
+@[legal_auxiliary "外部事实输入记录：核燃料、辐照与卸出的事实认定"]
 structure SpentFuelFacts where
   isNuclearFuel : Bool
   irradiatedInReactorCore : Bool
@@ -192,6 +200,7 @@ structure SpentFuelFacts where
   deriving Repr, DecidableEq
 
 /-- 乏燃料的定义刻画：核燃料，且在堆芯内受过辐照，且从堆芯永久卸出。 -/
+@[legal_model]
 def isSpentFuel (f : SpentFuelFacts) : Bool :=
   f.isNuclearFuel && f.irradiatedInReactorCore && f.permanentlyUnloadedFromCore
 
@@ -216,12 +225,14 @@ theorem art93_spentFuel_boundary_concrete :
 /-- 第 93 条第 7 款逐字文本（骨架 i_176）：
 「停闭，是指核设施已经停止运行，并且不再启动。」
 两个条件逐字对应：已经停止运行、不再启动（后者以「不再启动」为真值字段）。 -/
+@[legal_auxiliary "外部事实输入记录：停止运行与不再启动的事实认定"]
 structure ShutdownFacts where
   alreadyStoppedOperation : Bool
   noLongerStarts : Bool
   deriving Repr, DecidableEq
 
 /-- 停闭的定义刻画：已经停止运行，并且不再启动。 -/
+@[legal_model]
 def isShutdown (f : ShutdownFacts) : Bool :=
   f.alreadyStoppedOperation && f.noLongerStarts
 
@@ -243,6 +254,7 @@ theorem art93_shutdown_boundary_concrete :
 /-- Main.lean 演示输出入口（可执行演示入口，可由 Main 接入调用；本专题 PR 不修改 Main.lean）：四个建模用语在临界字段翻转前后的
 成员资格变化——核事故（来源全无／一系列事故／危害与系列并存）、核安全设备
 （子类标记不产生资格）、乏燃料（永久卸出翻转）、停闭（不再启动翻转）。 -/
+@[legal_auxiliary "可执行演示输出，不承载法律判断"]
 def demoOutput : IO Unit := do
   IO.println ""
   IO.println "《核安全法》第93条定义用语（核事故／核安全设备／乏燃料／停闭）成员资格翻转演示"
@@ -250,5 +262,59 @@ def demoOutput : IO Unit := do
   IO.println s!"    - 核安全设备 核心三条件成立（子类标记假）={isNuclearSafetyEquipment ⟨true, true, true, false, false⟩}; 仅子类标记为真={isNuclearSafetyEquipment ⟨false, false, false, true, true⟩}; 翻转核安全功能={isNuclearSafetyEquipment ⟨true, false, true, true, true⟩}"
   IO.println s!"    - 乏燃料 三条件全备={isSpentFuel ⟨true, true, true⟩}; 翻转永久卸出={isSpentFuel ⟨true, true, false⟩}; 翻转堆芯内受辐照={isSpentFuel ⟨true, false, true⟩}"
   IO.println s!"    - 停闭 停止运行且不再启动={isShutdown ⟨true, true⟩}; 翻转不再启动={isShutdown ⟨true, false⟩}; 交叉引用: 核设施营运单位见 NuclearSafetyCore 的 isNuclearOperator，本模块不重复定义"
+
+
+/-! ## 法源与解释绑定
+
+第 93 条各款逐字原文取自仓内骨架 `CnLawNational/N/Administrative/S066/Part002.lean`（i_171–i_176）。
+以下 `LegalModel` 只声明「原文—解释方法—模型判断」的关联，不构成立法或解释结论。 -/
+
+@[legal_source] def art93p2 : SourceText where
+  provision := ⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "2"⟩
+  quotation := "核事故，是指核设施内的核燃料、放射性产物、放射性废物或者运入运出核设施的核材料所发生的放射性、毒害性、爆炸性或者其他危害性事故，或者一系列事故。"
+
+@[legal_model] def modelArt93p2 : LegalModel (NuclearAccidentFacts → Bool) := LegalModel.mk
+  { source := art93p2
+    methods := [.literal, .systematic]
+    conclusion := "核事故以来源四项之一与（危害类型四项之一或一系列事故）的合取为构成，析取取含括读法。"
+    scopeNote := "仅界定第93条第2款用语，不判断个案事故是否成立，也不主张与放射性废物、核材料等相邻用语的排斥关系。"
+    assumptions := ["各来源与危害字段均由外部认定。"]
+    externalFacts := ["核燃料、放射性产物、放射性废物、运入运出核材料的事实归属；危害类型与系列性。"] } isNuclearAccident
+
+@[legal_source] def art93p5 : SourceText where
+  provision := ⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "5"⟩
+  quotation := "核安全设备，是指在核设施中使用的执行核安全功能的设备，包括核安全机械设备和核安全电气设备。"
+
+@[legal_model] def modelArt93p5 : LegalModel (NuclearSafetyEquipmentFacts → Bool) := LegalModel.mk
+  { source := art93p5
+    methods := [.literal, .systematic]
+    conclusion := "核安全设备为「在核设施中使用、执行核安全功能、属于设备」三要件合取；机械/电气子类为说明性列举，不构成必要要件。"
+    scopeNote := "仅界定第93条第5款用语，不判断具体设备准入或检定结论。"
+    assumptions := ["「包括」按说明性列举读法，子类标记不参与资格判定。"]
+    externalFacts := ["使用场所、功能与设备属性的事实认定。"] } isNuclearSafetyEquipment
+
+@[legal_source] def art93p6 : SourceText where
+  provision := ⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "6"⟩
+  quotation := "乏燃料，是指在反应堆堆芯内受过辐照并从堆芯永久卸出的核燃料。"
+
+@[legal_model] def modelArt93p6 : LegalModel (SpentFuelFacts → Bool) := LegalModel.mk
+  { source := art93p6
+    methods := [.literal]
+    conclusion := "乏燃料为核燃料、堆芯内受过辐照、从堆芯永久卸出三要件合取。"
+    scopeNote := "仅界定第93条第6款用语，不判断燃料循环环节的许可或处置义务。"
+    assumptions := ["三要件均作外部事实认定。"]
+    externalFacts := ["燃料属性、辐照位置与卸出状态。"] } isSpentFuel
+
+@[legal_source] def art93p7 : SourceText where
+  provision := ⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "7"⟩
+  quotation := "停闭，是指核设施已经停止运行，并且不再启动。"
+
+@[legal_model] def modelArt93p7 : LegalModel (ShutdownFacts → Bool) := LegalModel.mk
+  { source := art93p7
+    methods := [.literal]
+    conclusion := "停闭为「已经停止运行」与「不再启动」两要件合取。"
+    scopeNote := "仅界定第93条第7款用语；与退役的先后关系原文未明言，不臆断。"
+    assumptions := ["「不再启动」作外部事实认定。"]
+    externalFacts := ["停止运行状态与是否再启动。"] } isShutdown
 
 end CnLaw.Semantics.NuclearSafetyDefinitions

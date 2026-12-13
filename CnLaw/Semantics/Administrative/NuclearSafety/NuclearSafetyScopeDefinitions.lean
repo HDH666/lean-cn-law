@@ -1,5 +1,6 @@
 import Init
 
+import CnLaw.Kernel.LegalModel.Attributes
 /-!
 # CnLaw.Semantics.NuclearSafetyScopeDefinitions — 《中华人民共和国核安全法》第2条适用范围与定义、第93条补建定义语义建模（节选）
 
@@ -28,6 +29,8 @@ import Init
 
 namespace CnLaw.Semantics.NuclearSafetyScopeDefinitions
 
+open CnLaw.LawSource CnLaw.Interpretation CnLaw.LegalModel
+
 /-! ## 第2条适用范围（第 2 条第 1 款，i_1） -/
 
 /-- 第 2 条第 1 款逐字文本（骨架 i_1）：
@@ -40,6 +43,7 @@ namespace CnLaw.Semantics.NuclearSafetyScopeDefinitions
 （对象成立即预设该框架下的活动），不另设字段；「防止……核事故，
 最大限度减轻……的放射性后果」为目的条款，excluded，不设为成员条件；「由于技术
 原因、人为原因或者自然灾害」为原因列举，亦不设为成员条件。 -/
+@[legal_auxiliary "外部事实输入记录：地域与活动对象的事实认定"]
 structure ScopeFacts where
   inTerritory : Bool
   inOtherJurisdictionalWaters : Bool
@@ -50,6 +54,7 @@ structure ScopeFacts where
 
 /-- 适用范围的定义刻画：在领域内或管辖的其他海域内，且活动对象为核设施、核材料
 或相关放射性废物之一（目的条款与原因列举 excluded，不参与）。 -/
+@[legal_model]
 def inScope (f : ScopeFacts) : Bool :=
   (f.inTerritory || f.inOtherJurisdictionalWaters)
     && (f.onNuclearFacility || f.onNuclearMaterial || f.onRadioactiveWaste)
@@ -93,6 +98,7 @@ theorem art2_scope_boundary_concrete :
 建模约定：谓词为四个类别 Bool 字段的含括析取；每项内「等」字使子列举非封闭，
 类别归属为外部认定，本模块只刻画类别层析取，不得断言子项完备；类别字段名只对应
 类别层（如「核动力厂及装置」），不枚举「等」后的子项。 -/
+@[legal_auxiliary "外部事实输入记录：核设施四类别归属的事实认定"]
 structure NuclearFacilityFacts where
   isNuclearPowerPlantOrDevice : Bool
   isOtherReactor : Bool
@@ -101,6 +107,7 @@ structure NuclearFacilityFacts where
   deriving Repr, DecidableEq
 
 /-- 核设施的定义刻画：四类别至少一项成立。 -/
+@[legal_model]
 def isNuclearFacility (f : NuclearFacilityFacts) : Bool :=
   f.isNuclearPowerPlantOrDevice || f.isOtherReactor ||
     f.isNuclearFuelCycleFacility || f.isRadioactiveWasteFacility
@@ -136,6 +143,7 @@ theorem art2_nuclearFacility_boundary_concrete :
 建模约定：谓词为四项 Bool 的含括析取；「及其制品」已含在各该项字段名内，不另设
 制品字段；第四项「法律、行政法规规定的其他需要管制的核材料」为外部指引字段，
 其归属由法律、行政法规外部认定，本模块只刻画析取位置。 -/
+@[legal_auxiliary "外部事实输入记录：核材料项下四类材料的事实认定"]
 structure NuclearMaterialFacts where
   isU235MaterialOrProduct : Bool
   isU233MaterialOrProduct : Bool
@@ -144,6 +152,7 @@ structure NuclearMaterialFacts where
   deriving Repr, DecidableEq
 
 /-- 核材料的定义刻画：四项至少一项成立（制品含于各该项字段内）。 -/
+@[legal_model]
 def isNuclearMaterial (f : NuclearMaterialFacts) : Bool :=
   f.isU235MaterialOrProduct || f.isU233MaterialOrProduct ||
     f.isPu239MaterialOrProduct || f.isOtherControlledNuclearMaterial
@@ -181,6 +190,7 @@ theorem art2_nuclearMaterial_boundary_concrete :
 性；数值条件：调用方须保证 concentration 与 clearanceLevel 两数值同用浓度或比活度
 的国家口径，模块只作严格大于比较（`clearanceLevel < concentration`），同口径之外
 的比较无意义亦不在本模块断言范围内。 -/
+@[legal_auxiliary "外部事实输入记录：来源、清洁解控水平与预期不再使用的事实认定"]
 structure RadioactiveWasteFacts where
   fromOperationOrDecommission : Bool
   containsRadionuclide : Bool
@@ -192,6 +202,7 @@ structure RadioactiveWasteFacts where
 
 /-- 放射性废物的定义刻画：运行、退役产生，且（含核素或被污染），且浓度／比活度
 严格大于清洁解控水平，且预期不再使用。 -/
+@[legal_model]
 def isRadioactiveWaste (f : RadioactiveWasteFacts) : Bool :=
   f.fromOperationOrDecommission
     && (f.containsRadionuclide || f.contaminatedByRadionuclide)
@@ -243,6 +254,7 @@ theorem art2_radioactiveWaste_boundary_concrete :
 建模约定：「防护、缓解措施」拆为两 Bool（`protectionMeasure`／`mitigationMeasure`），
 与 `physicalBarrier` 并列为尾部析取三支；尾部「防止核事故发生，减轻核事故后果」
 为目的条款，excluded，不作已实现之断言、非成员条件。 -/
+@[legal_auxiliary "外部事实输入记录：纵深防御手段与目的的事实认定"]
 structure DefenseInDepthFacts where
   hasSeriesOfMeasures : Bool
   progressive : Bool
@@ -254,6 +266,7 @@ structure DefenseInDepthFacts where
 
 /-- 纵深防御的定义刻画：一系列递进并且独立的，且防护措施、缓解措施或实物屏障
 至少其一（目的条款 excluded，不参与）。 -/
+@[legal_model]
 def isDefenseInDepth (f : DefenseInDepthFacts) : Bool :=
   f.hasSeriesOfMeasures && f.progressive && f.independent
     && (f.protectionMeasure || f.mitigationMeasure || f.physicalBarrier)
@@ -298,6 +311,7 @@ theorem art93_defenseInDepth_boundary_concrete :
 对应「等」字：该析取非封闭（「等」所指措施不在本模块枚举），`otherMeasures` 为真
 即证非封闭支可独立满足措施条件；`doseMeetsNationalStandard` 为剂量满足国家相关
 标准要求的外部认定 Bool（标准内容由外部认定，模块只作合取刻画）。 -/
+@[legal_auxiliary "外部事实输入记录：退役措施、停用与剂量达标的事实认定"]
 structure DecommissioningFacts where
   takesDecontamination : Bool
   takesDismantling : Bool
@@ -309,6 +323,7 @@ structure DecommissioningFacts where
 
 /-- 退役的定义刻画：去污、拆除、清除或其他措施至少一项，且为核设施不再使用的
 场所或者设备，且辐射剂量满足国家相关标准要求。 -/
+@[legal_model]
 def isDecommissioned (f : DecommissioningFacts) : Bool :=
   (f.takesDecontamination || f.takesDismantling || f.takesClearance ||
     f.otherMeasures)
@@ -357,6 +372,7 @@ theorem art93_decommissioning_boundary_concrete :
 六步合取是最强读法（解释选择）：原文按活动程序描述该用语，未逐字明言缺一即不
 构成，本模块以全步合取刻画条件组合，缺步的规范后果留待有权解释；
 尾部「总结推广良好实践经验，防止类似事件和问题重复发生」为目的条款，excluded。 -/
+@[legal_auxiliary "外部事实输入记录：经验反馈六步与目的的事实认定"]
 structure ExperienceFeedbackFacts where
   collectsInformation : Bool
   screensInformation : Bool
@@ -368,6 +384,7 @@ structure ExperienceFeedbackFacts where
 
 /-- 经验反馈的定义刻画：收集、筛选、评价、分析、处理、分发六步同时成立
 （对象列举非封闭、目的条款 excluded，均不参与）。 -/
+@[legal_model]
 def isExperienceFeedback (f : ExperienceFeedbackFacts) : Bool :=
   f.collectsInformation && f.screensInformation && f.evaluatesInformation
     && f.analyzesInformation && f.processesInformation && f.distributesInformation
@@ -399,6 +416,7 @@ theorem art93_experienceFeedback_boundary_concrete :
 「托运人，是指在中华人民共和国境内，申请将托运货物提交运输并获得批准的单位。」
 建模约定：四条件逐字对应——境内、申请将托运货物提交运输、获得批准、单位——
 以合取刻画，各为外部认定 Bool。 -/
+@[legal_auxiliary "外部事实输入记录：托运人境内、申请、批准与单位属性的事实认定"]
 structure ConsignorFacts where
   inTerritoryPRC : Bool
   appliesToSubmitForTransport : Bool
@@ -408,6 +426,7 @@ structure ConsignorFacts where
 
 /-- 托运人的定义刻画：在中华人民共和国境内，申请将托运货物提交运输并获得批准
 的单位，四条件合取。 -/
+@[legal_model]
 def isConsignor (f : ConsignorFacts) : Bool :=
   f.inTerritoryPRC && f.appliesToSubmitForTransport && f.approved && f.isUnit
 
@@ -439,6 +458,7 @@ theorem art93_consignor_boundary_concrete :
 第四类成立）、核材料（仅钚－239 成立／仅其他项成立）、放射性废物（等于清洁解控
 水平不成立／加一成立）、纵深防御（非递进不成立）、退役（仅其他措施成立／剂量
 不满足不成立）、经验反馈（缺分发不成立）、托运人（未获批准不成立）。 -/
+@[legal_auxiliary "可执行演示输出，不承载法律判断"]
 def demoOutput : IO Unit := do
   IO.println ""
   IO.println "《核安全法》第2条适用范围与定义、第93条补建定义（适用范围／核设施／核材料／放射性废物／纵深防御／退役／经验反馈／托运人）成员资格翻转演示"
@@ -450,5 +470,92 @@ def demoOutput : IO Unit := do
   IO.println s!"    - 退役 仅其他措施＋其余成立={isDecommissioned ⟨false, false, false, true, true, true⟩}; 剂量不满足={isDecommissioned ⟨true, true, true, true, true, false⟩}; 无任何措施={isDecommissioned ⟨false, false, false, false, true, true⟩}"
   IO.println s!"    - 经验反馈 六步全备={isExperienceFeedback ⟨true, true, true, true, true, true⟩}; 缺分发={isExperienceFeedback ⟨true, true, true, true, true, false⟩}"
   IO.println s!"    - 托运人 全备={isConsignor ⟨true, true, true, true⟩}; 未获批准={isConsignor ⟨true, true, false, true⟩}; 境外={isConsignor ⟨false, true, true, true⟩}"
+
+
+/-! ## 法源与解释绑定
+
+第 2 条四款与第 93 条第 3、8、9、10 款逐字原文取自仓内骨架
+`CnLawNational/N/Administrative/S066/Part001.lean`（i_1–i_4）与 `Part002.lean`（i_172、i_177–i_179）。 -/
+
+@[legal_source] def art2p1 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨2, 0⟩, "1"⟩, "在中华人民共和国领域及管辖的其他海域内，对核设施、核材料及相关放射性废物采取充分的预防、保护、缓解和监管等安全措施，防止由于技术原因、人为原因或者自然灾害造成核事故，最大限度减轻核事故情况下的放射性后果的活动，适用本法。"⟩
+@[legal_source] def art2p2 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨2, 0⟩, "2"⟩, "核设施，是指：（一）核电厂、核热电厂、核供汽供热厂等核动力厂及装置；（二）核动力厂以外的研究堆、实验堆、临界装置等其他反应堆；（三）核燃料生产、加工、贮存和后处理设施等核燃料循环设施；（四）放射性废物的处理、贮存、处置设施。"⟩
+@[legal_source] def art2p3 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨2, 0⟩, "3"⟩, "核材料，是指：（一）铀－235材料及其制品；（二）铀－233材料及其制品；（三）钚－239材料及其制品；（四）法律、行政法规规定的其他需要管制的核材料。"⟩
+@[legal_source] def art2p4 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨2, 0⟩, "4"⟩, "放射性废物，是指核设施运行、退役产生的，含有放射性核素或者被放射性核素污染，其浓度或者比活度大于国家确定的清洁解控水平，预期不再使用的废弃物。"⟩
+@[legal_source] def art93p3 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "3"⟩, "纵深防御，是指通过设定一系列递进并且独立的防护、缓解措施或者实物屏障，防止核事故发生，减轻核事故后果。"⟩
+@[legal_source] def art93p8 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "8"⟩, "退役，是指采取去污、拆除和清除等措施，使核设施不再使用的场所或者设备的辐射剂量满足国家相关标准的要求。"⟩
+@[legal_source] def art93p9 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "9"⟩, "经验反馈，是指对核设施的事件、质量问题和良好实践等信息进行收集、筛选、评价、分析、处理和分发，总结推广良好实践经验，防止类似事件和问题重复发生。"⟩
+@[legal_source] def art93p10 : SourceText :=
+  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "10"⟩, "托运人，是指在中华人民共和国境内，申请将托运货物提交运输并获得批准的单位。"⟩
+
+@[legal_model] def modelArt2p1 : LegalModel (ScopeFacts → Bool) := LegalModel.mk
+  { source := art2p1
+    methods := [.literal, .systematic]
+    conclusion := "适用范围为「领域内或管辖的其他海域」与「核设施、核材料或相关放射性废物之一」的合取；目的条款与原因列举不参与成员资格。"
+    scopeNote := "只界定第2条第1款适用范围；不判断具体活动是否安全措施充分。"
+    assumptions := ["活动框架折叠于对象字段的外部认定。"]
+    externalFacts := ["地域与活动对象。"] } inScope
+
+@[legal_model] def modelArt2p2 : LegalModel (NuclearFacilityFacts → Bool) := LegalModel.mk
+  { source := art2p2
+    methods := [.literal]
+    conclusion := "核设施为四类别的含括析取；每项「等」字子列举非封闭，类别归属由外部认定。"
+    scopeNote := "只刻画类别层析取，不断言子项完备。"
+    assumptions := ["类别归属为外部事实。"]
+    externalFacts := ["是否属核动力厂及装置、其他反应堆、核燃料循环设施、放射性废物设施。"] } isNuclearFacility
+
+@[legal_model] def modelArt2p3 : LegalModel (NuclearMaterialFacts → Bool) := LegalModel.mk
+  { source := art2p3
+    methods := [.literal, .systematic]
+    conclusion := "核材料为铀-235制品、铀-233制品、钚-239制品与法律行政法规规定的其他管制材料的含括析取。"
+    scopeNote := "第四项转致其他规范；具体管制清单不在本模型内。"
+    assumptions := ["材料归属为外部事实。"]
+    externalFacts := ["材料种类与管制清单归属。"] } isNuclearMaterial
+
+@[legal_model] def modelArt2p4 : LegalModel (RadioactiveWasteFacts → Bool) := LegalModel.mk
+  { source := art2p4
+    methods := [.literal]
+    conclusion := "放射性废物须同时满足来源（运行、退役）、放射性核素含量高于清洁解控水平、预期不再使用；等于解控水平不成立。"
+    scopeNote := "浓度与比活度须同口径比较；清洁解控水平的具体数值由外部标准给定。"
+    assumptions := ["调用方保证浓度与比活度同口径。"]
+    externalFacts := ["来源、活度比较结果与预期不再使用。"] } isRadioactiveWaste
+
+@[legal_model] def modelArt93p3 : LegalModel (DefenseInDepthFacts → Bool) := LegalModel.mk
+  { source := art93p3
+    methods := [.literal, .systematic]
+    conclusion := "纵深防御为递进、独立的防护/缓解措施或实物屏障之系列；目的条款不作成员条件。"
+    scopeNote := "只界定第93条第3款用语，不判断具体防护设计是否达标。"
+    assumptions := ["「系列」要求至少两项措施。"]
+    externalFacts := ["措施是否递进、独立、成系列。"] } isDefenseInDepth
+
+@[legal_model] def modelArt93p8 : LegalModel (DecommissioningFacts → Bool) := LegalModel.mk
+  { source := art93p8
+    methods := [.literal, .systematic]
+    conclusion := "退役须采取去污、拆除、清除等措施之一或更多，使场所或设备不再使用，且辐射剂量满足国家相关标准。"
+    scopeNote := "措施列举含「等」字，非封闭；剂量标准由外部规范给定。"
+    assumptions := ["措施为析取读法、剂量达标为外部认定。"]
+    externalFacts := ["措施、停用状态与剂量达标。"] } isDecommissioned
+
+@[legal_model] def modelArt93p9 : LegalModel (ExperienceFeedbackFacts → Bool) := LegalModel.mk
+  { source := art93p9
+    methods := [.literal]
+    conclusion := "经验反馈为收集、筛选、评价、分析、处理、分发六步合取（按最强读法建模，属解释选择）。"
+    scopeNote := "六步合取是标注的解释选择；目的条款不作成员条件。"
+    assumptions := ["六步均作外部事实认定。"]
+    externalFacts := ["各环节是否完成。"] } isExperienceFeedback
+
+@[legal_model] def modelArt93p10 : LegalModel (ConsignorFacts → Bool) := LegalModel.mk
+  { source := art93p10
+    methods := [.literal]
+    conclusion := "托运人为境内、申请将货物提交运输、获得批准、属于单位的合取。"
+    scopeNote := "只界定第93条第10款用语；运输章的具体义务不在本模型内。"
+    assumptions := ["四要件为外部事实认定。"]
+    externalFacts := ["境内、申请、批准与单位属性。"] } isConsignor
 
 end CnLaw.Semantics.NuclearSafetyScopeDefinitions
