@@ -12,6 +12,8 @@ import CnLaw.Kernel.LegalModel.Attributes
 import CnLaw.Kernel.Norm
 import CnLaw.Kernel.Organization
 import CnLaw.Kernel.RulePair
+import CnLaw.Kernel.StatutoryHolidayCalendar
+import CnLaw.Kernel.TemporalValidity
 import CnLaw.Kernel.TextPosition
 import CnLaw.Kernel.ThresholdChange
 import CnLaw.Kernel.TimePeriod
@@ -159,6 +161,7 @@ import CnLaw.Generated.Social.WorkInjuryRegulationArticle64
 import CnLaw.Generated.Social.WorkInjuryRegulationArticles26To28
 import CnLaw.Generated.Social.WorkInjuryRegulationArticles39To41
 import CnLaw.Generated.Social.WorkTimeWageConversion2025
+import CnLaw.Generated.ValidityEvents
 import CnLaw.Semantics.Administrative.ActiveOfficers.Recusal
 import CnLaw.Semantics.Administrative.AdministrativePenalty.AdministrativePenaltyJurisdiction
 import CnLaw.Semantics.Administrative.AdministrativePenalty.AdministrativePenaltyMonitoring
@@ -520,6 +523,8 @@ import CnLaw.Semantics.CivilCommercial.Property.SecurityDeposit
 import CnLaw.Semantics.CivilCommercial.Property.SecurityLiquidationAndLimits
 import CnLaw.Semantics.CivilCommercial.Property.SecurityPriority
 import CnLaw.Semantics.CivilCommercial.Property.UsufructHabitationPossession
+import CnLaw.Semantics.CivilCommercial.RuralLand.TransferRemedies
+import CnLaw.Semantics.CivilCommercial.SecuritiesFunds.PublicOffering
 import CnLaw.Semantics.CivilCommercial.SoleProprietorship.Liquidation
 import CnLaw.Semantics.CivilCommercial.Succession.Basic
 import CnLaw.Semantics.CivilCommercial.Succession.BequestSupportAgreement
@@ -600,12 +605,17 @@ import CnLaw.Semantics.Constitutional.ConsularPrivileges.Jurisdiction
 import CnLaw.Semantics.Constitutional.DiplomaticPrivileges.Immunity
 import CnLaw.Semantics.Constitutional.EEZContinentalShelf.Approval
 import CnLaw.Semantics.Constitutional.Election.SingleSeat
+import CnLaw.Semantics.Constitutional.EthnicUnity.Editions
 import CnLaw.Semantics.Constitutional.HeroesMartyrs.OnlineProtection
+import CnLaw.Semantics.Constitutional.Immunity.StateProperty
 import CnLaw.Semantics.Constitutional.Legislation.AdministrativeRegulations
 import CnLaw.Semantics.Constitutional.Legislation.Authority
 import CnLaw.Semantics.Constitutional.Legislation.CommitteeBills
 import CnLaw.Semantics.Constitutional.Legislation.Conflict
+import CnLaw.Semantics.Constitutional.Legislation.Editions
 import CnLaw.Semantics.Constitutional.Legislation.Foundations
+import CnLaw.Semantics.Constitutional.Legislation.LegislativePrinciples
+import CnLaw.Semantics.Constitutional.Legislation.LegislativeTechnicalStandards
 import CnLaw.Semantics.Constitutional.Legislation.LegislativeWork
 import CnLaw.Semantics.Constitutional.Legislation.LocalLegislation
 import CnLaw.Semantics.Constitutional.Legislation.NpcBills
@@ -627,6 +637,7 @@ import CnLaw.Semantics.Constitutional.StateCompensation.Discretion
 import CnLaw.Semantics.Constitutional.StateCompensation.StateCompensationProperty
 import CnLaw.Semantics.Constitutional.StateHonors.Revocation
 import CnLaw.Semantics.Constitutional.TerritorialSea.Passage
+import CnLaw.Semantics.Criminal.AntiTelecomFraud.AntiTelecomFraud
 import CnLaw.Semantics.Criminal.GeneralProvisions.Applicability
 import CnLaw.Semantics.Criminal.GeneralProvisions.CriminalPrincipalScope
 import CnLaw.Semantics.Criminal.GeneralProvisions.Inchoate
@@ -882,9 +893,11 @@ import CnLaw.Semantics.Social.LaborContract.DelayedRetirementTermination
 import CnLaw.Semantics.Social.LaborContract.DispatchContract
 import CnLaw.Semantics.Social.LaborContract.DispatchDiagnosis
 import CnLaw.Semantics.Social.LaborContract.DispatchInsurance
+import CnLaw.Semantics.Social.LaborContract.DispatchLicensing
 import CnLaw.Semantics.Social.LaborContract.DispatchMonthlyPay
 import CnLaw.Semantics.Social.LaborContract.DispatchRatio
 import CnLaw.Semantics.Social.LaborContract.EconomicLayoff
+import CnLaw.Semantics.Social.LaborContract.Editions
 import CnLaw.Semantics.Social.LaborContract.ExitHealthCheck
 import CnLaw.Semantics.Social.LaborContract.FirstHireDoubleWage
 import CnLaw.Semantics.Social.LaborContract.ForeignWorkerRecognition
@@ -986,6 +999,7 @@ import CnLaw.Semantics.Social.Pension.ShanghaiTownPensionTransfer
 import CnLaw.Semantics.Social.Pension.ShanghaiTransitionalPension
 import CnLaw.Semantics.Social.Pension.SystemTransition
 import CnLaw.Semantics.Social.Pension.Verification
+import CnLaw.Semantics.Social.Science.Support
 import CnLaw.Semantics.Social.SocialInsurance.Arrears
 import CnLaw.Semantics.Social.SocialInsurance.Assessment
 import CnLaw.Semantics.Social.SocialInsurance.BaseBounds
@@ -1061,6 +1075,7 @@ import CnLaw.Semantics.Social.WorkInjury.SurvivorPension
 import CnLaw.Semantics.Social.WorkInjury.ThirdPartyRecognitionAndBenefits
 import CnLaw.Semantics.Social.WorkInjury.WorkActivity
 import CnLaw.Examples.ExceptionCases
+import CnLaw.Examples.PrcStateCouncilHolidays2024To2025
 import CnLaw.Findings.AdminRegsZ3Discoveries
 import CnLaw.Findings.NationalAudit.Administrative
 import CnLaw.Findings.NationalAudit.CivilCommercial
