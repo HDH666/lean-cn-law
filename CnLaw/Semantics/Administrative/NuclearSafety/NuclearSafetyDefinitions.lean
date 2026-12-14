@@ -270,7 +270,7 @@ def demoOutput : IO Unit := do
 以下 `LegalModel` 只声明「原文—解释方法—模型判断」的关联，不构成立法或解释结论。 -/
 
 @[legal_source] def art93p2 : SourceText where
-  provision := ⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "2"⟩
+  provision := ⟨.registered "cn_04_066", "2018-01-01", 93, "2"⟩
   quotation := "核事故，是指核设施内的核燃料、放射性产物、放射性废物或者运入运出核设施的核材料所发生的放射性、毒害性、爆炸性或者其他危害性事故，或者一系列事故。"
 
 @[legal_model] def modelArt93p2 : LegalModel (NuclearAccidentFacts → Bool) := LegalModel.mk
@@ -282,7 +282,7 @@ def demoOutput : IO Unit := do
     externalFacts := ["核燃料、放射性产物、放射性废物、运入运出核材料的事实归属；危害类型与系列性。"] } isNuclearAccident
 
 @[legal_source] def art93p5 : SourceText where
-  provision := ⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "5"⟩
+  provision := ⟨.registered "cn_04_066", "2018-01-01", 93, "5"⟩
   quotation := "核安全设备，是指在核设施中使用的执行核安全功能的设备，包括核安全机械设备和核安全电气设备。"
 
 @[legal_model] def modelArt93p5 : LegalModel (NuclearSafetyEquipmentFacts → Bool) := LegalModel.mk
@@ -294,7 +294,7 @@ def demoOutput : IO Unit := do
     externalFacts := ["使用场所、功能与设备属性的事实认定。"] } isNuclearSafetyEquipment
 
 @[legal_source] def art93p6 : SourceText where
-  provision := ⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "6"⟩
+  provision := ⟨.registered "cn_04_066", "2018-01-01", 93, "6"⟩
   quotation := "乏燃料，是指在反应堆堆芯内受过辐照并从堆芯永久卸出的核燃料。"
 
 @[legal_model] def modelArt93p6 : LegalModel (SpentFuelFacts → Bool) := LegalModel.mk
@@ -306,7 +306,7 @@ def demoOutput : IO Unit := do
     externalFacts := ["燃料属性、辐照位置与卸出状态。"] } isSpentFuel
 
 @[legal_source] def art93p7 : SourceText where
-  provision := ⟨.registered "cn_04_066", "2018-01-01", ⟨93, 0⟩, "7"⟩
+  provision := ⟨.registered "cn_04_066", "2018-01-01", 93, "7"⟩
   quotation := "停闭，是指核设施已经停止运行，并且不再启动。"
 
 @[legal_model] def modelArt93p7 : LegalModel (ShutdownFacts → Bool) := LegalModel.mk

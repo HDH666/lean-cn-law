@@ -231,11 +231,11 @@ def demoOutput : IO Unit := do
 第 43 条三款逐字原文取自仓内骨架 `CnLawNational/N/Administrative/S066/Part001.lean`（i_83–i_85）。 -/
 
 @[legal_source] def art43p1 : SourceText :=
-  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨43, 0⟩, "1"⟩, "国家建立放射性废物管理许可制度。"⟩
+  ⟨⟨.registered "cn_04_066", "2018-01-01", 43, "1"⟩, "国家建立放射性废物管理许可制度。"⟩
 @[legal_source] def art43p2 : SourceText :=
-  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨43, 0⟩, "2"⟩, "专门从事放射性废物处理、贮存、处置的单位，应当向国务院核安全监督管理部门申请许可。"⟩
+  ⟨⟨.registered "cn_04_066", "2018-01-01", 43, "2"⟩, "专门从事放射性废物处理、贮存、处置的单位，应当向国务院核安全监督管理部门申请许可。"⟩
 @[legal_source] def art43p3 : SourceText :=
-  ⟨⟨.registered "cn_04_066", "2018-01-01", ⟨43, 0⟩, "3"⟩, "核设施营运单位利用与核设施配套建设的处理、贮存设施，处理、贮存本单位产生的放射性废物的，无需申请许可。"⟩
+  ⟨⟨.registered "cn_04_066", "2018-01-01", 43, "3"⟩, "核设施营运单位利用与核设施配套建设的处理、贮存设施，处理、贮存本单位产生的放射性废物的，无需申请许可。"⟩
 
 @[legal_model] def modelArt43p2 : LegalModel (WasteFacts → Bool) := LegalModel.mk
   { source := art43p2
